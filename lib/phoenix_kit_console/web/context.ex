@@ -120,6 +120,9 @@ defmodule PhoenixKitConsole.Web.Context do
 
   def site_path(%{uuid: uuid}, :team), do: Routes.path("/admin/console/sites/#{uuid}/team")
 
+  def site_path(%{uuid: uuid}, :notices),
+    do: Routes.path("/admin/console/sites/#{uuid}/notices")
+
   def new_org_path, do: Routes.path("/admin/console/orgs/new")
 
   def org_team_path(%{uuid: uuid}), do: Routes.path("/admin/console/orgs/#{uuid}/team")

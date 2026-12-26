@@ -54,8 +54,7 @@ defmodule PhoenixKitConsole.Snapshots do
   `{link, outcome}`: the link with its manifest updated when one was stored, and what was
   not stored (`t:outcome/0`).
 
-  Options: `history: false` (the live socket's frames write no history and count for no
-  alert), `alerts: false` (a resent check-in: stored again, no new reading).
+  Options: `history: false` (the live socket's frames write no history).
   """
   @spec store(SiteLink.t(), map(), keyword()) :: {SiteLink.t(), outcome()}
   def store(%SiteLink{} = link, %{} = body, opts \\ []) do
@@ -103,13 +102,12 @@ defmodule PhoenixKitConsole.Snapshots do
         end
       end)
 
-    # History and alerts only for what was stored (a key skipped over the cap has no
-    # snapshot), and never from a live socket's frames: an alert counts check-ins.
+    # History only for what was stored (a key skipped over the cap has no snapshot), and
+    # never from a live socket's frames.
     if Keyword.get(opts, :history, true) do
       skipped_set = MapSet.new(skipped)
       stored = Enum.reject(kept, fn {key, _} -> MapSet.member?(skipped_set, key) end)
       History.record(link.site_uuid, history_values(stored, personal))
-      maybe_observe(link, stored, opts)
     end
 
     refresh_attention(link.site_uuid)
@@ -119,12 +117,6 @@ defmodule PhoenixKitConsole.Snapshots do
       |> Enum.take(@max_deferred)
 
     {link, %{deferred: deferred, refused: nil}}
-  end
-
-  # A resent check-in (`alerts: false`) is no new reading.
-  defp maybe_observe(link, stored, opts) do
-    if Keyword.get(opts, :alerts, true),
-      do: Alerts.safely(fn -> Alerts.observe(link, stored) end)
   end
 
   # The numbers of the stat values just stored, for their history.
@@ -207,7 +199,7 @@ defmodule PhoenixKitConsole.Snapshots do
         {:refused, :invalid}
 
       true ->
-        {:ok, usable |> Enum.map(&sanitize_entry/1) |> arm()}
+        {:ok, usable |> Enum.map(&sanitize_entry/1)}
     end
   end
 
@@ -238,37 +230,20 @@ defmodule PhoenixKitConsole.Snapshots do
       set: [sensitivity: "business"]
     )
 
-    # Items no longer alerting take their alerts with them (no "resolved" notice).
-    Alerts.safely(fn -> Alerts.sync(link, entries) end)
-
     link
     |> Ecto.Changeset.change(manifest: entries, manifest_hash: hash)
     |> repo().update!()
   end
 
-  @entry_fields ~w(key kind title description unit measure every sensitivity personal_data source renderer priority notify)
+  @entry_fields ~w(key kind title description unit measure every sensitivity personal_data source renderer priority)
 
   defp sanitize_entry(entry) do
     entry
     |> Map.take(@entry_fields)
     |> Map.new(fn
-      # Only the two levels: anything else is no alert, and never refuses the manifest.
-      {"notify", v} -> {"notify", if(v in ["error", "warning"], do: v)}
       {k, v} when is_binary(v) -> {k, clean(v, 300)}
       {k, v} when is_boolean(v) -> {k, v}
       {k, _} -> {k, nil}
-    end)
-  end
-
-  # `notify` stays only on the entries that alert (`Alerts.armed/1`: not personal, not a
-  # report, read every check-in, the first ten): the stored manifest says what alerts.
-  defp arm(entries) do
-    armed = Alerts.armed(entries)
-
-    Enum.map(entries, fn entry ->
-      if Map.has_key?(entry, "notify") and not Map.has_key?(armed, entry["key"]),
-        do: Map.delete(entry, "notify"),
-        else: entry
     end)
   end
 
@@ -316,7 +291,6 @@ defmodule PhoenixKitConsole.Snapshots do
     )
 
     History.delete_key(site_uuid, key)
-    Alerts.safely(fn -> Alerts.delete_keys(site_uuid, [key]) end)
   end
 
   defp store_item(site_uuid, key, item, %{personal?: personal?, sensitivity: sensitivity}) do
@@ -501,12 +475,13 @@ defmodule PhoenixKitConsole.Snapshots do
   def for_site(site_uuid),
     do: repo().all(from(s in Snapshot, where: s.site_uuid == ^site_uuid, order_by: s.item_key))
 
-  @doc "Deletes every snapshot of a site, and its history (unlink, purge)."
+  @doc "Deletes every snapshot of a site, its history, alerts and notices (an owner's revoke, a purge)."
   @spec delete_for_site(String.t()) :: non_neg_integer()
   def delete_for_site(site_uuid) do
     {n, _} = repo().delete_all(from(s in Snapshot, where: s.site_uuid == ^site_uuid))
     History.delete_for_site(site_uuid)
     Alerts.delete_for_site(site_uuid)
+    PhoenixKitConsole.Notices.delete_for_site(site_uuid)
     refresh_attention(site_uuid)
     n
   end
@@ -534,9 +509,7 @@ defmodule PhoenixKitConsole.Snapshots do
     {n, rows} =
       repo().delete_all(from(s in Snapshot, where: s.updated_at < ^cutoff, select: s.site_uuid))
 
-    # Alerts stay: an alert lives with its declared item (`Alerts.sync/2` drops the rows
-    # of items no longer declared), and a pruned snapshot of an item still declared is
-    # what its "not reported" alert is about.
+    # Alerts and notices stay: they are not snapshots.
     rows
     |> Enum.uniq()
     |> Enum.each(&refresh_attention/1)

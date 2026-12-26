@@ -12,9 +12,10 @@ anything on a site.
 All pages are in the admin area, behind the `console` permission:
 
 - **Console** (`/admin/console`): a card per site with its state (online, needs attention,
-  not checking in, copy detected, back from a restore), a red "N alerts" badge while any
-  of its alerts is open (not for a site you muted), and an "Add site"
-  card. Each site is also a subtab in the sidebar. Someone in several organisations sees
+  not checking in, copy detected, back from a restore), a red "N alerts" badge while it
+  has stopped checking in (not for a site whose alert you muted), an "N open notices"
+  badge, and an "Add site" card. Above the cards, the **open notices** of every site, the
+  critical ones first. Each site is also a subtab in the sidebar. Someone in several organisations sees
   the cards under each organisation's name, with a link to its Team page (a team
   organisation shows even before its first site). Unlinked sites (revoked, or forgotten
   by the site) are listed under their organisation, collapsed and read-only.
@@ -30,11 +31,15 @@ All pages are in the admin area, behind the `console` permission:
     that module installed, a plain view with a note to install it.
   - **Custom**, only when the site's own application shares items (`config :phoenix_kit,
     console_items: MyApp.ConsoleItems` on the site, keys `app.*`): its cards, what needs
-    attention first, and the **Alerts** panel (below).
-  - Above every tab, a strip with the site's **open alerts**; when the site stopped
-    checking in, a banner, and its cards dimmed with when each was collected.
+    attention first.
+  - **Notices**, once the site sent one or says it can: what the site reported itself
+    (below), with each person's mute and channels and the owners' controls.
+  - Above every tab, a strip with what needs attention now: the site stopped checking in,
+    and its open critical and warning notices. When the site stopped checking in, a
+    banner too, and its cards dimmed with when each was collected.
   - **Team:** the organisation's people and invitations.
-  - **Settings:** details, key fingerprints, accepting a restored install, revoking.
+  - **Settings:** details, key fingerprints, accepting a restored install, revoking, and
+    the **Alerts** panel ("stopped checking in": mute, test alert, the owners' switch).
 - **Linking** (`/admin/console/link`): the approval page a site's admin is sent to.
 
 ### Teams
@@ -138,24 +143,39 @@ marked as personal data, and an item that becomes one loses its history. History
 numbers: `encrypt_snapshots` does not cover it. It goes when an owner revokes the site, or
 deletes what an unlinked site shared.
 
-**Alerts.** A site marks an item for alerts with `notify: :error` (or `:warning`) on the
-site side (core's `PhoenixKit.ConsoleAgent.Items`; only items read at every check-in and
-not personal data, at most 10 a site). Two check-ins in a row at that level or worse open
-an alert, two good ones close it; a collector that failed counts as no reading. The
-console itself also alerts when a site stops checking in (after three check-in periods,
-at least 10 minutes, and never in the first minutes after the console starts) and when an
-online site stops reporting a notify item. Owners and operators are told, through core's
-notifications (type **Console → Site alerts**: in the console's bell, and by email,
-Telegram and the like once each person turns those on); viewers aren't. Each person can
-mute a site, send themselves a test alert (once in 10 minutes), and an owner can switch a
-site's alerts off for everyone. A notice says "*Shelly sign-in* on *nordswitch.eu* needs
-attention." with only the item's title (cut to 80 characters, links and line breaks
-removed) and never the site's status text. Limits, so a site can't flood anyone: an
-opening notice within 15 minutes of the last one waits; 10 notices a site and 50 an
-organisation an hour, and 20 a person an hour; past a cap the alert counts the notice it
-didn't send. An alert lives with its item: it goes when the item is withdrawn, tombstoned
-or its data deleted, and when an owner revokes the site; a site that unlinks itself keeps
-them, closed. Nothing deletes alerts on a timer.
+**Notices.** A site's own code tells the console that something happened, in its own
+words: `PhoenixKit.ConsoleAgent.notify("shelly.signed_out", level: :critical, title:
+"Shelly signed out all accounts", message: …)` and later `resolve/2` (core's guide
+`console-custom-items.md`). They travel inside signed check-ins (the site brings the next
+one forward), so a copy of a site's database can't send any; this console says it takes
+them with `capabilities.notices` and answers which it took (`notices_ack`) and which it
+refuses for good (`notices_refused`). Each key is an incident: opened, updated (the first
+text is kept, the level may rise), resolved by the site or dismissed by an owner or
+operator; every notice is kept as an event. Owners and operators are told when an incident
+opens, rises or is resolved, through core's notifications, one type per level (**Console →
+Critical site notices / Site warnings / Site info notices**), so a person can have critical
+ones by Telegram and the rest in the bell; viewers aren't, nor anyone who muted the site's
+notices. Everything the site says is untrusted: plain text, controls and bidi marks
+stripped, at most 120 characters of title and 1,000 of message, shown escaped with links
+never clickable, under "From <host>" (the address the site was linked from). A
+notification carries the console's own heading, the host, the title and at most 200
+characters of the message with every link replaced by "[link removed]". An owner can block
+a site's notices (refused, the site is told) and set the lowest level that tells anyone
+(warning by default; lower ones are kept and shown). Limits: 60 notices a site an hour and
+600 a day, 100 open at once and 5,000 stored (past those the site keeps them and sends
+them later; nothing is deleted to make room); a site whose notices told people more than 10
+times in an hour is **held** for an hour (still stored and shown, nobody told, the owners
+told once, an owner can release it); a key re-opened within 15 minutes of its last notice
+is told at the next sweep if still open; 100 notifications an organisation and 20 a person
+an hour (counted with alerts). Notices are kept until an owner deletes them or the
+organisation goes.
+
+**Alerts.** The console raises one alert of its own: a site **stopped checking in** (after
+three check-in periods, at least 10 minutes, and never in the first minutes after the
+console starts), and it ends with the next check-in. Owners and operators are told through
+**Console → Site alerts**; each person can mute it (apart from the site's notices), send
+themselves a test alert (once in 10 minutes), and an owner can switch it off for everyone.
+At most 50 notices an organisation an hour, and 20 a person (counted with notices).
 
 **Live view.** Nothing stays open while nobody watches. When someone opens a site, the
 console sends a signed wake-up to the site (`POST <site>/<prefix>/console/wake`, the path
@@ -206,13 +226,19 @@ config :phoenix_kit_console,
   open_invites_per_org: 50,
   invites_per_hour: 20,
   invite_notices_per_day: 5,
-  # Alerts: notify items per site, the quiet between two opening notices (seconds),
-  # notices an hour per site, per organisation (item alerts and the console's own), and
-  # per person.
-  alert_items_per_site: 10,
+  # Notices: taken per site an hour and a day, open and stored per site, told per site an
+  # hour before it is held, the quiet before a re-opened key tells again (seconds), and
+  # notifications per organisation an hour.
+  notices_per_site_hour: 60,
+  notices_per_site_day: 600,
+  notices_open_per_site: 100,
+  notices_stored_per_site: 5_000,
+  notices_notified_per_site_hour: 10,
+  notice_cooldown_seconds: 900,
+  notice_notifications_per_org_hour: 100,
+  # Alerts ("stopped checking in"): the quiet between two opening notices (seconds),
+  # notices an hour per organisation, and per person (counted with notices).
   alert_cooldown_seconds: 900,
-  alert_notices_per_site_hour: 10,
-  alert_notices_per_org_hour: 50,
   console_alert_notices_per_org_hour: 50,
   alert_notices_per_recipient_hour: 20,
   # Extra report renderers, by name.

@@ -43,6 +43,13 @@ defmodule PhoenixKitConsole.Migrations do
       `manifest_hash` cleared, so each site sends its manifest once more and `notify`,
       which an older console dropped, reaches this one. The owner-deletion trigger deletes
       alerts and mutes too
+    * `11`: notices a site sends (`PhoenixKitConsole.Notices`):
+      `phoenix_kit_console_notices` (one row per incident, at most one open per site and
+      key) and `phoenix_kit_console_notice_events` (every event applied, unique per link and
+      event id); `notices_mode`, `notices_min_level` and `notices_held_until` on sites; a
+      `kind` on mutes (`alerts` or `notices`). The alerts of `notify` items and "not
+      reported" are gone, and their rows with them (only "stopped checking in" stays). The
+      owner-deletion trigger deletes notices too
 
   Every statement is schema-qualified with the prefix, index names are bare, and existence
   checks are anchored to the target schema.
@@ -53,7 +60,7 @@ defmodule PhoenixKitConsole.Migrations do
   alias PhoenixKit.Migrations.Postgres.Helpers
 
   @initial_version 1
-  @current_version 10
+  @current_version 11
   @default_prefix "public"
   @version_table "phoenix_kit_console_orgs"
 
@@ -550,6 +557,101 @@ defmodule PhoenixKitConsole.Migrations do
   end
 
   @doc false
+  # V11: notices a site sends (`PhoenixKitConsole.Notices`): incidents and every event
+  # applied to them, the owners' controls on sites, and a kind on mutes (a person mutes a
+  # site's notices and its "stopped checking in" alert separately). The alerts of items
+  # (`notify`) and "not reported" are gone: their rows go, the stale alert's stay.
+  def up_v11_statements(prefix) do
+    Helpers.validate_prefix!(prefix)
+    p = prefix <> "."
+    id = Helpers.uuid_v7_call(prefix)
+
+    [
+      """
+      CREATE TABLE IF NOT EXISTS #{p}phoenix_kit_console_notices (
+        uuid uuid PRIMARY KEY DEFAULT #{id},
+        site_uuid uuid NOT NULL REFERENCES #{p}phoenix_kit_console_sites(uuid) ON DELETE CASCADE,
+        link_uuid uuid,
+        event_key varchar(80) NOT NULL,
+        level varchar(10) NOT NULL,
+        title varchar(120) NOT NULL,
+        message text,
+        first_title varchar(120) NOT NULL,
+        first_message text,
+        resolution_message text,
+        state varchar(10) NOT NULL DEFAULT 'open',
+        occurrences bigint NOT NULL DEFAULT 1,
+        first_at timestamp(0) without time zone NOT NULL,
+        last_at timestamp(0) without time zone NOT NULL,
+        resolved_at timestamp(0) without time zone,
+        dismissed_at timestamp(0) without time zone,
+        dismissed_by_uuid uuid,
+        delivery varchar(12) NOT NULL DEFAULT 'pending',
+        notified_level varchar(10),
+        notified_at timestamp(0) without time zone,
+        notify_after timestamp(0) without time zone,
+        inserted_at timestamp(0) without time zone NOT NULL DEFAULT now(),
+        updated_at timestamp(0) without time zone NOT NULL DEFAULT now(),
+        CONSTRAINT phoenix_kit_console_notices_level_check CHECK (level IN ('info', 'warning', 'critical')),
+        CONSTRAINT phoenix_kit_console_notices_state_check CHECK (state IN ('open', 'resolved', 'dismissed'))
+      )
+      """,
+      "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_console_notices_open_index ON #{p}phoenix_kit_console_notices (site_uuid, event_key) WHERE state = 'open'",
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_console_notices_site_index ON #{p}phoenix_kit_console_notices (site_uuid, state, last_at)",
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_console_notices_due_index ON #{p}phoenix_kit_console_notices (notify_after) WHERE notify_after IS NOT NULL",
+      """
+      CREATE TABLE IF NOT EXISTS #{p}phoenix_kit_console_notice_events (
+        uuid uuid PRIMARY KEY DEFAULT #{id},
+        site_uuid uuid NOT NULL REFERENCES #{p}phoenix_kit_console_sites(uuid) ON DELETE CASCADE,
+        notice_uuid uuid REFERENCES #{p}phoenix_kit_console_notices(uuid) ON DELETE CASCADE,
+        link_uuid uuid NOT NULL,
+        event_id varchar(64) NOT NULL,
+        seq bigint NOT NULL,
+        event_key varchar(80) NOT NULL,
+        state varchar(10) NOT NULL,
+        level varchar(10) NOT NULL,
+        title varchar(120),
+        message text,
+        reported_at varchar(40),
+        received_at timestamp(0) without time zone NOT NULL,
+        CONSTRAINT phoenix_kit_console_notice_events_seq_check CHECK (seq > 0)
+      )
+      """,
+      "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_console_notice_events_id_index ON #{p}phoenix_kit_console_notice_events (link_uuid, event_id)",
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_console_notice_events_key_index ON #{p}phoenix_kit_console_notice_events (link_uuid, event_key, seq)",
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_console_notice_events_site_index ON #{p}phoenix_kit_console_notice_events (site_uuid, received_at)",
+      "CREATE INDEX IF NOT EXISTS phoenix_kit_console_notice_events_notice_index ON #{p}phoenix_kit_console_notice_events (notice_uuid)",
+      "ALTER TABLE #{p}phoenix_kit_console_sites ADD COLUMN IF NOT EXISTS notices_mode varchar(10) NOT NULL DEFAULT 'allow'",
+      "ALTER TABLE #{p}phoenix_kit_console_sites ADD COLUMN IF NOT EXISTS notices_min_level varchar(10) NOT NULL DEFAULT 'warning'",
+      "ALTER TABLE #{p}phoenix_kit_console_sites ADD COLUMN IF NOT EXISTS notices_held_until timestamp(0) without time zone",
+      "ALTER TABLE #{p}phoenix_kit_console_alert_mutes ADD COLUMN IF NOT EXISTS kind varchar(10) NOT NULL DEFAULT 'alerts'",
+      "DROP INDEX IF EXISTS #{p}phoenix_kit_console_alert_mutes_index",
+      "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_console_alert_mutes_kind_index ON #{p}phoenix_kit_console_alert_mutes (site_uuid, user_uuid, kind)",
+      "DELETE FROM #{p}phoenix_kit_console_alerts WHERE alert_key <> 'console.stale'",
+      retire_function(prefix, true, true, true)
+    ]
+  end
+
+  @doc false
+  def down_v11_statements(prefix) do
+    Helpers.validate_prefix!(prefix)
+    p = prefix <> "."
+
+    [
+      retire_function(prefix, true, true),
+      "DELETE FROM #{p}phoenix_kit_console_alert_mutes WHERE kind <> 'alerts'",
+      "DROP INDEX IF EXISTS #{p}phoenix_kit_console_alert_mutes_kind_index",
+      "ALTER TABLE #{p}phoenix_kit_console_alert_mutes DROP COLUMN IF EXISTS kind",
+      "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_console_alert_mutes_index ON #{p}phoenix_kit_console_alert_mutes (site_uuid, user_uuid)",
+      "ALTER TABLE #{p}phoenix_kit_console_sites DROP COLUMN IF EXISTS notices_held_until",
+      "ALTER TABLE #{p}phoenix_kit_console_sites DROP COLUMN IF EXISTS notices_min_level",
+      "ALTER TABLE #{p}phoenix_kit_console_sites DROP COLUMN IF EXISTS notices_mode",
+      "DROP TABLE IF EXISTS #{p}phoenix_kit_console_notice_events",
+      "DROP TABLE IF EXISTS #{p}phoenix_kit_console_notices"
+    ]
+  end
+
+  @doc false
   def down_v8_statements(prefix) do
     Helpers.validate_prefix!(prefix)
     p = prefix <> "."
@@ -573,8 +675,9 @@ defmodule PhoenixKitConsole.Migrations do
   end
 
   # The function behind the owner-deletion trigger (V7); with `history?` (V8) it also
-  # deletes the retired sites' history, with `alerts?` (V10) their alerts and mutes.
-  defp retire_function(prefix, history?, alerts? \\ false) do
+  # deletes the retired sites' history, with `alerts?` (V10) their alerts and mutes, with
+  # `notices?` (V11) their notices.
+  defp retire_function(prefix, history?, alerts? \\ false, notices? \\ false) do
     p = prefix <> ".phoenix_kit_console_"
 
     history =
@@ -589,6 +692,14 @@ defmodule PhoenixKitConsole.Migrations do
           history <>
             "\n        DELETE FROM #{p}alerts\n          WHERE site_uuid IN (SELECT uuid FROM #{p}sites WHERE org_uuid = OLD.org_uuid);" <>
             "\n        DELETE FROM #{p}alert_mutes\n          WHERE site_uuid IN (SELECT uuid FROM #{p}sites WHERE org_uuid = OLD.org_uuid);",
+        else: history
+
+    history =
+      if notices?,
+        do:
+          history <>
+            "\n        DELETE FROM #{p}notices\n          WHERE site_uuid IN (SELECT uuid FROM #{p}sites WHERE org_uuid = OLD.org_uuid);" <>
+            "\n        DELETE FROM #{p}notice_events\n          WHERE site_uuid IN (SELECT uuid FROM #{p}sites WHERE org_uuid = OLD.org_uuid);",
         else: history
 
     """
@@ -671,6 +782,8 @@ defmodule PhoenixKitConsole.Migrations do
   defp apply_step(:down, 9, prefix), do: Enum.each(down_v9_statements(prefix), &execute/1)
   defp apply_step(:up, 10, prefix), do: Enum.each(up_v10_statements(prefix), &execute/1)
   defp apply_step(:down, 10, prefix), do: Enum.each(down_v10_statements(prefix), &execute/1)
+  defp apply_step(:up, 11, prefix), do: Enum.each(up_v11_statements(prefix), &execute/1)
+  defp apply_step(:down, 11, prefix), do: Enum.each(down_v11_statements(prefix), &execute/1)
 
   defp apply_step(direction, version, _prefix) do
     raise ArgumentError,

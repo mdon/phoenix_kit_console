@@ -1,14 +1,10 @@
 defmodule PhoenixKitConsole.Schemas.Alert do
   @moduledoc """
-  One alert of a site (`phoenix_kit_console_alerts`): an item the site marks `notify`
-  (`source: "item"`, `alert_key` the item's key) or one the console raises itself
-  (`source: "console"`: `"console.stale"`, `"console.unreported:<item key>"`), with its
-  state and its current (or last) incident. `PhoenixKitConsole.Alerts` has the state
-  machine.
-
-  A row lives as long as what it is about: it goes with its item (switched off, no longer
-  declared or no longer `notify`) and with the site's data. There is no log of past
-  incidents, only `incidents_total`.
+  The console's own alert of a site (`phoenix_kit_console_alerts`): today only "stopped
+  checking in" (`alert_key` `"console.stale"`, `source` `"console"`), with its state and its
+  current (or last) incident (`PhoenixKitConsole.Alerts`). The row goes with the site's
+  data. There is no log of past incidents, only `incidents_total`; what a site says itself
+  is a notice (`PhoenixKitConsole.Schemas.Notice`), kept with its events.
   """
   use Ecto.Schema
   use PhoenixKit.SchemaPrefix

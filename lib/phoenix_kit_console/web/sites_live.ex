@@ -20,8 +20,9 @@ defmodule PhoenixKitConsole.Web.SitesLive do
   use Gettext, backend: PhoenixKitConsole.Gettext
 
   import PhoenixKitConsole.Web.Components
+  import PhoenixKitConsole.Web.NoticesTab, only: [level_badge: 1]
 
-  alias PhoenixKitConsole.{Events, Items, Orgs, Sites}
+  alias PhoenixKitConsole.{Events, Items, Notices, Orgs, Sites}
   alias PhoenixKitConsole.Web.Context
 
   @tick_ms 30_000
@@ -38,6 +39,7 @@ defmodule PhoenixKitConsole.Web.SitesLive do
        groups: [],
        orgs: [],
        invites: [],
+       open_notices: [],
        reload_pending: false
      )
      |> Context.trail(:landing)
@@ -46,7 +48,7 @@ defmodule PhoenixKitConsole.Web.SitesLive do
   end
 
   defp load(%{assigns: %{user: nil}} = socket),
-    do: assign(socket, groups: [], orgs: [], invites: [])
+    do: assign(socket, groups: [], orgs: [], invites: [], open_notices: [])
 
   defp load(socket) do
     user = socket.assigns.user
@@ -57,9 +59,10 @@ defmodule PhoenixKitConsole.Web.SitesLive do
     listed = Sites.list_for_user(user)
     uuids = Enum.map(listed, & &1.site.uuid)
     # Confirmed alerts only (a red snapshot alone is the attention dot), and none of a site
-    # the person muted.
+    # the person muted. Open notices count whatever the mute (it mutes notifications only).
     firing = PhoenixKitConsole.Alerts.firing_counts(uuids)
     muted = PhoenixKitConsole.Alerts.muted_sites(user.uuid, uuids)
+    open_notices = Notices.open_counts(uuids)
 
     cards =
       Enum.map(listed, fn %{site: site, org: org, role: role} ->
@@ -70,7 +73,9 @@ defmodule PhoenixKitConsole.Web.SitesLive do
           org: org,
           state: Sites.state(site),
           attention: List.wrap(Items.attention(site, business: business)),
-          alerts: if(MapSet.member?(muted, site.uuid), do: 0, else: Map.get(firing, site.uuid, 0))
+          alerts:
+            if(MapSet.member?(muted, site.uuid), do: 0, else: Map.get(firing, site.uuid, 0)),
+          notices: Map.get(open_notices, site.uuid)
         }
       end)
 
@@ -95,7 +100,22 @@ defmodule PhoenixKitConsole.Web.SitesLive do
 
     # Invitations wait here until the person accepts or declines one: opening the console
     # joins nothing.
-    assign(socket, groups: groups, orgs: orgs, invites: Orgs.pending_invites(user))
+    # Open critical and warning notices across the sites shown, most serious first.
+    by_site = Map.new(listed, &{&1.site.uuid, &1.site})
+
+    attention =
+      listed
+      |> Enum.reject(&(&1.site.status == "unlinked"))
+      |> Enum.map(& &1.site.uuid)
+      |> Notices.open_attention()
+      |> Enum.map(&%{notice: &1, site: by_site[&1.site_uuid]})
+
+    assign(socket,
+      groups: groups,
+      orgs: orgs,
+      invites: Orgs.pending_invites(user),
+      open_notices: attention
+    )
   end
 
   defp subscribe(socket, orgs) do
@@ -157,6 +177,7 @@ defmodule PhoenixKitConsole.Web.SitesLive do
     ~H"""
     <div class="container flex flex-col mx-auto px-4 py-6 gap-6" id="console-sites">
       <.pending_invites rows={@invites} />
+      <.open_notices rows={@open_notices} now={@now} zone={@zone} />
       <%= if @groups == [] do %>
         <.empty_state
           variant="featured"
@@ -255,6 +276,22 @@ defmodule PhoenixKitConsole.Web.SitesLive do
           >
             <.icon name="hero-bell-alert" class="w-3 h-3" />
             {ngettext("%{count} alert", "%{count} alerts", @card.alerts)}
+          </.link>
+          <.link
+            :if={@card.notices}
+            navigate={Context.site_path(@card.site, :notices)}
+            class={[
+              "badge badge-sm gap-1",
+              case elem(@card.notices, 1) do
+                "critical" -> "badge-error"
+                "warning" -> "badge-warning"
+                _ -> "badge-info"
+              end
+            ]}
+            id={"site-notices-#{@card.site.uuid}"}
+          >
+            <.icon name="hero-megaphone" class="w-3 h-3" />
+            {ngettext("%{count} open notice", "%{count} open notices", elem(@card.notices, 0))}
           </.link>
           <p class="hidden sm:block text-xs text-base-content/60 truncate [&_time]:pointer-events-none">
             <%= if @card.site.last_seen_at do %>
@@ -410,5 +447,37 @@ defmodule PhoenixKitConsole.Web.SitesLive do
       :error -> "text-error"
       :neutral -> "text-base-content/70"
     end
+  end
+
+  attr(:rows, :list, required: true)
+  attr(:now, :any, required: true)
+  attr(:zone, :string, default: nil)
+
+  # Open critical and warning notices of every site shown, most serious first: the site's
+  # own words, under its name.
+  defp open_notices(%{rows: []} = assigns), do: ~H""
+
+  defp open_notices(assigns) do
+    ~H"""
+    <section class="flex flex-col gap-2" id="open-notices" role="status">
+      <h2 class="text-sm font-semibold text-base-content/70">{gettext("Open notices")}</h2>
+      <.link
+        :for={%{notice: n, site: site} <- @rows}
+        navigate={Context.site_path(site, :notices) <> "#notice-" <> n.uuid}
+        class={[
+          "flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border px-4 py-2 text-sm hover:bg-base-200",
+          if(n.level == "critical", do: "border-error/40 bg-error/5", else: "border-warning/40 bg-warning/5")
+        ]}
+        id={"open-notice-" <> n.uuid}
+      >
+        <.level_badge level={n.level} />
+        <span class="font-semibold">{Sites.display_name(site)}</span>
+        <span class="break-words min-w-0">{n.title}</span>
+        <span class="text-xs text-base-content/60 ml-auto [&_time]:pointer-events-none">
+          <.ago datetime={n.first_at} now={@now} zone={@zone} />
+        </span>
+      </.link>
+    </section>
+    """
   end
 end

@@ -8,8 +8,9 @@ defmodule PhoenixKitConsole.PruneWorker do
   each run **only when an admin switched them on** (Admin → Settings → Console; all off by
   default). See `PhoenixKitConsole.Retention`.
 
-  It also raises the console's own alerts (`Alerts.sweep/1`: sites that stopped checking
-  in, notify items not reported); that deletes nothing.
+  It also raises the console's own alert (`Alerts.sweep/1`: sites that stopped checking
+  in) and sends the notices held back by their cooldown (`Notices.sweep/1`); neither deletes
+  anything.
   """
   use Oban.Worker, queue: :default, max_attempts: 1, unique: [period: 240]
 
@@ -20,6 +21,7 @@ defmodule PhoenixKitConsole.PruneWorker do
     PhoenixKitConsole.Snapshots.prune()
     PhoenixKitConsole.History.compact()
     PhoenixKitConsole.Alerts.sweep()
+    PhoenixKitConsole.Notices.sweep()
     :ok
   end
 end

@@ -44,7 +44,7 @@ defmodule PhoenixKitConsole.CheckIns do
 
   alias PhoenixKit.ConsoleAgent.{Crypto, Envelope}
   alias PhoenixKit.Users.RateLimiter.Backend
-  alias PhoenixKitConsole.{Alerts, Events, Limits, Nonces, Snapshots}
+  alias PhoenixKitConsole.{Alerts, Events, Limits, Nonces, Notices, Snapshots}
   alias PhoenixKitConsole.Schemas.{Site, SiteLink}
 
   require Logger
@@ -147,9 +147,9 @@ defmodule PhoenixKitConsole.CheckIns do
 
     case result do
       {:ok, {verdict, link}} when verdict in [:activate, :rotate, :retry, :adopt] ->
-        # A resent check-in (its reply was lost) stores its values again, but is no new
-        # reading for an alert.
-        {link, outcome} = store_payload(link, body, alerts: verdict != :retry)
+        # A resent check-in (its reply was lost) stores its values again, and its notices
+        # are acked again (each is stored once, by id).
+        {link, outcome} = store_payload(link, body, [])
         announce(verdict, link)
         answer(verdict, link, outcome)
 
@@ -163,9 +163,14 @@ defmodule PhoenixKitConsole.CheckIns do
   end
 
   # A check-in that reached the payload step is the site being back: its stale alert ends.
+  # Notices first: they don't depend on the manifest, and a refused one never costs them.
   defp store_locked(locked, body, opts) do
+    notices =
+      if Map.has_key?(body, "notices"), do: Notices.receive_safely(locked, body["notices"])
+
     {locked, outcome} = Snapshots.store(locked, body, opts)
     Alerts.safely(fn -> Alerts.checked_in(locked) end)
+    outcome = Map.put(outcome, :notices, notices)
     {note(locked, outcome), outcome}
   end
 
@@ -502,6 +507,16 @@ defmodule PhoenixKitConsole.CheckIns do
     link
   end
 
+  # What became of the check-in's notices. Nothing when it sent none; on a failed or
+  # superseded payload step both are empty, so the site sends them all again.
+  defp put_notices(reply, nil), do: reply
+
+  defp put_notices(reply, %{ack: ack, refused: refused}) do
+    reply
+    |> Map.put("notices_ack", ack)
+    |> then(&if(refused == %{}, do: &1, else: Map.put(&1, "notices_refused", refused)))
+  end
+
   defp announce(verdict, link) do
     event =
       case verdict do
@@ -524,8 +539,9 @@ defmodule PhoenixKitConsole.CheckIns do
        "status" => "ok",
        "ack" => true,
        "next_delay" => default_delay(),
-       # `alerts`: this console tells people when a `notify` item needs attention.
-       "capabilities" => %{"items" => 1, "alerts" => 1},
+       # `notices`: this console takes what a site reports (`PhoenixKit.ConsoleAgent.notify/2`)
+       # and tells its people.
+       "capabilities" => %{"items" => 1, "notices" => 1},
        "directives" => %{},
        "services" => %{},
        "limits" => Limits.to_map()
@@ -556,6 +572,7 @@ defmodule PhoenixKitConsole.CheckIns do
      |> then(fn reply ->
        if outcome.refused, do: Map.put(reply, "refused", outcome.refused), else: reply
      end)
+     |> put_notices(Map.get(outcome, :notices))
      |> PhoenixKitConsole.Live.add_to_reply(link)}
   end
 

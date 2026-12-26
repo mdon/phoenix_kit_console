@@ -28,6 +28,10 @@ defmodule PhoenixKitConsole.Schemas.Site do
     field(:unlinked_at, :utc_datetime)
     field(:live_wanted_until, :utc_datetime)
     field(:alerts_enabled, :boolean, default: true)
+    # Notices from the site (`PhoenixKitConsole.Notices`): the owners' controls.
+    field(:notices_mode, :string, default: "allow")
+    field(:notices_min_level, :string, default: "warning")
+    field(:notices_held_until, :utc_datetime)
 
     belongs_to(:org, PhoenixKitConsole.Schemas.Org,
       foreign_key: :org_uuid,

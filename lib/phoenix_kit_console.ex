@@ -105,8 +105,11 @@ defmodule PhoenixKitConsole do
   end
 
   @doc """
-  The notification type people set their channels for: **Console → Site alerts**
-  (`console.alerts`), every notice `PhoenixKitConsole.Alerts` sends. In-app by default;
+  The notification types people set their channels for, under **Console**: Site alerts
+  (`console.alerts`: a site stopped checking in, `PhoenixKitConsole.Alerts`), and one per
+  level of the notices sites send (`console.notices_critical`, `console.notices_warning`,
+  `console.notices_info`, `PhoenixKitConsole.NoticeNotifyWorker`), so a person can have
+  critical notices by email or Telegram and the rest in the bell. In-app by default;
   email, Telegram or push once a person turns the channel on for it (core's routing is
   fail-closed). Shown to people holding `console`; a notice delivered after its reader
   stopped receiving the organisation's alerts goes out with its line only (`visible`).
@@ -127,10 +130,33 @@ defmodule PhoenixKitConsole do
           %{
             key: "alerts",
             label: "Site alerts",
-            description:
-              "A site's item needs attention or is back to normal, or a site stopped checking in",
-            example: "Shelly sign-in on nordswitch.eu needs attention.",
+            description: "A site stopped checking in, or is back",
+            example: "nordswitch.eu stopped checking in (last seen 26 Dec 14:25 UTC).",
             actions: PhoenixKitConsole.AlertNotifyWorker.actions(),
+            default: true
+          },
+          %{
+            key: "notices_critical",
+            label: "Critical site notices",
+            description: "A site reports something critical, and when it is over",
+            example: "nordswitch.eu reports: Shelly signed out all accounts",
+            actions: PhoenixKitConsole.NoticeNotifyWorker.actions("critical"),
+            default: true
+          },
+          %{
+            key: "notices_warning",
+            label: "Site warnings",
+            description: "A site reports a warning, and when it is over",
+            example: "nordswitch.eu reports: 2 boilers offline",
+            actions: PhoenixKitConsole.NoticeNotifyWorker.actions("warning"),
+            default: true
+          },
+          %{
+            key: "notices_info",
+            label: "Site info notices",
+            description: "A site reports something for information",
+            example: "nordswitch.eu reports: Maintenance window started",
+            actions: PhoenixKitConsole.NoticeNotifyWorker.actions("info"),
             default: true
           }
         ]
@@ -293,6 +319,19 @@ defmodule PhoenixKitConsole do
         parent: :admin_console,
         visible: false,
         live_view: {PhoenixKitConsole.Web.SiteLive, :source}
+      },
+      %Tab{
+        id: :admin_console_site_notices,
+        label: "Notices",
+        gettext_backend: PhoenixKitConsole.Gettext,
+        gettext_domain: "default",
+        path: "console/sites/:id/notices",
+        priority: 667,
+        level: :admin,
+        permission: module_key(),
+        parent: :admin_console,
+        visible: false,
+        live_view: {PhoenixKitConsole.Web.SiteLive, :notices}
       }
     ]
   end
@@ -319,14 +358,21 @@ defmodule PhoenixKitConsole do
       dgettext_noop("default", "Settings"),
       dgettext_noop("default", "Shared"),
       dgettext_noop("default", "New organisation"),
+      dgettext_noop("default", "Notices"),
       # notification_types/0
       dgettext_noop("default", "The sites you follow in PhoenixKit Console"),
       dgettext_noop("default", "Site alerts"),
-      dgettext_noop(
-        "default",
-        "A site's item needs attention or is back to normal, or a site stopped checking in"
-      ),
-      dgettext_noop("default", "Shelly sign-in on nordswitch.eu needs attention.")
+      dgettext_noop("default", "A site stopped checking in, or is back"),
+      dgettext_noop("default", "nordswitch.eu stopped checking in (last seen 26 Dec 14:25 UTC)."),
+      dgettext_noop("default", "Critical site notices"),
+      dgettext_noop("default", "A site reports something critical, and when it is over"),
+      dgettext_noop("default", "nordswitch.eu reports: Shelly signed out all accounts"),
+      dgettext_noop("default", "Site warnings"),
+      dgettext_noop("default", "A site reports a warning, and when it is over"),
+      dgettext_noop("default", "nordswitch.eu reports: 2 boilers offline"),
+      dgettext_noop("default", "Site info notices"),
+      dgettext_noop("default", "A site reports something for information"),
+      dgettext_noop("default", "nordswitch.eu reports: Maintenance window started")
     ]
   end
 
@@ -344,9 +390,11 @@ defmodule PhoenixKitConsole do
         |> Enum.with_index()
         |> Enum.flat_map(fn {%{site: site, role: role}, idx} ->
           business = Context.can?(%{role: role}, :view_business)
-          sources = Items.sources(Sites.current_link(site), business: business)
+          link = Sites.current_link(site)
+          sources = Items.sources(link, business: business)
+          notices? = PhoenixKitConsole.Notices.any?(site, link)
 
-          site_tabs(site, sources, idx, 670 + idx * 20)
+          site_tabs(site, sources, notices?, idx, 670 + idx * 20)
         end)
 
       _ ->
@@ -360,7 +408,7 @@ defmodule PhoenixKitConsole do
 
   # Tab ids are atoms, so they come from positions, never from a site's id or the source
   # names a site sends: those would make a new atom for every site ever listed.
-  defp site_tabs(site, sources, idx, priority) do
+  defp site_tabs(site, sources, notices?, idx, priority) do
     base = "console/sites/#{site.uuid}"
     id = :"admin_console_s#{idx}"
 
@@ -385,8 +433,14 @@ defmodule PhoenixKitConsole do
             {"m_" <> slug(source), Items.source_label(source), source_icon(source),
              base <> "/m/" <> source, :prefix, false}
 
+    notices_tab =
+      if notices?,
+        do: [{"notices", "Notices", "hero-bell-alert", base <> "/notices", :prefix, true}],
+        else: []
+
     children =
       ([{"overview", "Overview", "hero-squares-2x2", base, :exact, true}] ++
+         notices_tab ++
          source_tabs ++
          [
            {"team", "Team", "hero-user-group", base <> "/team", :prefix, true},

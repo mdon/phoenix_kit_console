@@ -1,59 +1,33 @@
 defmodule PhoenixKitConsole.Alerts do
   @moduledoc """
-  Alerts: the console tells the people of a site's organisation when something there needs
-  attention, through PhoenixKit notifications (the type **Console → Site alerts**).
+  The console's own alert: **"site stopped checking in"** (`"console.stale"`), the one
+  thing a site can't say for itself. What a site has to say, it says with notices
+  (`PhoenixKitConsole.Notices`); this module raises nothing from what a site sends.
 
-  ## What alerts
-
-    * **An item the site marks `notify`** (`"error"` or `"warning"`) in its manifest: only
-      a non-personal item read at every check-in, and at most `alert_items_per_site` (10)
-      of them a site, by priority then key (the rest are stored as plain items). It is
-      bad when its attention reaches that level.
-    * **The console's own**, which need nothing from the site (`sweep/1`, every 5 minutes
-      from `PhoenixKitConsole.PruneWorker`): `"console.stale"` when an active site has
-      not checked in for max(3 delays, 10 minutes), and `"console.unreported:<key>"` when
-      an online site has sent no successful reading of a notify item for as long (its
-      collector keeps failing, or its manifest stopped arriving). Nothing fires until the
-      console itself has been up for that long, or a deploy would mark every site stale.
-
-  ## The state machine (item alerts)
-
-  Readings come from accepted check-ins, decided on the console's clock. Only a
-  successful reading counts: a collector that failed (the value carries `"error"`) is no
-  observation, and feeds the "not reported" alert instead. Live-socket frames don't count.
-
-  | state | bad reading | good reading |
-  |---|---|---|
-  | `ok` | `pending` | `ok` |
-  | `pending` | `firing` (a new generation; notice "firing") | `ok` |
-  | `firing` | `firing` (a notice the cooldown held back goes now) | `resolving` |
-  | `resolving` | `firing` (no notice) | `ok` (notice "resolved", only if "firing" went this generation) |
-
-  An opening notice within 15 minutes of the alert's last one (`alert_cooldown_seconds`) is
-  held back: the alert shows at once, and its notice goes at the first reading after the
-  cooldown while it is still firing. There are no reminders.
+  `sweep/1` (every 5 minutes from `PhoenixKitConsole.PruneWorker`) fires it when an active
+  site has not checked in for max(3 delays, 10 minutes); the site's next accepted
+  check-in (`checked_in/1`) ends it. Nothing fires until the console itself has been up for
+  that long, or a deploy would mark every site stale.
 
   ## Notices
 
   A transition writes its notice as an Oban job (`PhoenixKitConsole.AlertNotifyWorker`) in
-  the same transaction, under the link's lock, unique per alert, generation and
-  transition: a crash can't leave an alert firing with nobody told, and a retried
-  check-in can't send twice. The job tells the owners and operators of the site's
-  organisation (never viewers), minus those who muted the site, within the hourly caps
-  (`Limits`); a notice over a cap is counted on the alert (`suppressed_count`), never
-  queued. The text is the console's own; the only text of the site's in it is the item's
-  title and the site's name, both cleaned (`clean_title/1`).
+  the same transaction, unique per alert, generation and transition. The job tells the
+  owners and operators of the site's organisation (never viewers), minus those who muted
+  the site, within the caps (`Limits`); the text is the console's own. An opening notice
+  within 15 minutes of the alert's last one (`alert_cooldown_seconds`) is held back and goes
+  at the next sweep while the site is still silent.
+
+  The owners' switch (`sites.alerts_enabled`) turns this alert off for a site; a person's
+  mute (`set_muted/4`, kind `"alerts"`) silences it for that person. Muting a site's notices
+  (kind `"notices"`) is separate, so a noisy site's notices can be muted without losing the
+  one signal a dead site still gives.
 
   ## Deletion
 
-  Nothing here is deleted on a timer. An alert row goes with what it is about: its item
-  (switched off, withdrawn from the manifest, no longer `notify`, tombstoned) and the
-  site's data (an owner's revoke, a purge, the
-  organisation retired). A site that unlinks itself keeps its data, and its alerts are
-  closed (`unlinked`). Withdrawing never sends a "resolved" notice.
-
-  Everything here runs inside the check-in's payload step under a savepoint (`safely/1`):
-  an alert that fails to update is logged and the values are still stored.
+  Nothing here is deleted on a timer. An alert row goes with the site's data (an owner's
+  revoke, a purge, the organisation retired). A site that unlinks itself keeps it, closed
+  (`unlinked`).
   """
   use Gettext, backend: PhoenixKitConsole.Gettext
 
@@ -64,87 +38,18 @@ defmodule PhoenixKitConsole.Alerts do
   alias PhoenixKitConsole.{AlertNotifyWorker, Limits, Snapshots}
   alias PhoenixKitConsole.Schemas.{Alert, AlertMute, Site, SiteLink}
 
-  @rank %{"ok" => 0, "warning" => 1, "error" => 2}
-  @priorities %{"high" => 0, "normal" => 1, "low" => 2}
   @stale_key "console.stale"
-  @unreported "console.unreported:"
   @min_quiet 600
 
   @doc "The key of the console's \"site stopped checking in\" alert."
   @spec stale_key() :: String.t()
   def stale_key, do: @stale_key
 
-  @doc "The key of the \"not reported\" alert of an item."
-  @spec unreported_key(String.t()) :: String.t()
-  def unreported_key(item_key), do: @unreported <> item_key
-
-  @doc "How many notify items of one site count (`alert_items_per_site`, 10)."
-  @spec items_per_site() :: pos_integer()
-  def items_per_site, do: Limits.config(:alert_items_per_site, 10)
-
   @doc "The quiet before a held-back opening notice may go (`alert_cooldown_seconds`, 900)."
   @spec cooldown() :: pos_integer()
   def cooldown, do: Limits.config(:alert_cooldown_seconds, 900)
 
-  # ── the manifest ───────────────────────────────────────────────────────
-
-  @doc """
-  The manifest entries (as stored, cleaned) that alert: `notify` is `"error"` or
-  `"warning"`, the entry is no report, carries no personal data and is read every
-  check-in, and is among the first `items_per_site/0` by priority then key. Returns
-  `%{key => threshold}`.
-  """
-  @spec armed(list() | nil) :: %{String.t() => String.t()}
-  def armed(manifest) do
-    (manifest || [])
-    |> Enum.filter(&armable?/1)
-    |> Enum.sort_by(&{Map.get(@priorities, &1["priority"], 1), &1["key"]})
-    |> Enum.take(items_per_site())
-    |> Map.new(&{&1["key"], &1["notify"]})
-  end
-
-  # A key in the console's own namespace never alerts: it would share a row (and its caps)
-  # with the console's alerts.
-  defp armable?(%{"key" => key, "notify" => n} = entry)
-       when is_binary(key) and n in ["error", "warning"] do
-    # 140 bytes leaves room for the "not reported" row's prefix in `alert_key` (160).
-    byte_size(key) <= 140 and not String.starts_with?(key, "console.") and
-      entry["kind"] != "report" and
-      entry["personal_data"] != true and entry["every"] in [nil, "check_in"]
-  end
-
-  defp armable?(_entry), do: false
-
-  @doc """
-  A manifest was stored for `link` (locked by the caller): rows of items that no longer
-  alert go (with their "not reported" rows, and with no notice), the threshold of the
-  others follows the manifest, and a newly armed item gets its row (so the "not reported"
-  alert counts from now).
-  """
-  @spec sync(SiteLink.t(), list()) :: :ok
-  def sync(%SiteLink{site_uuid: site_uuid} = link, manifest) do
-    armed = armed(manifest)
-    keys = Map.keys(armed)
-    unreported = Enum.map(keys, &unreported_key/1)
-
-    repo().delete_all(
-      from(a in Alert,
-        where: a.site_uuid == ^site_uuid and a.source == "item" and a.alert_key not in ^keys
-      )
-    )
-
-    repo().delete_all(
-      from(a in Alert,
-        where: a.site_uuid == ^site_uuid and a.source == "console",
-        where: like(a.alert_key, ^(@unreported <> "%")) and a.alert_key not in ^unreported
-      )
-    )
-
-    Enum.each(armed, fn {key, threshold} -> ensure_row(link, key, threshold) end)
-    :ok
-  end
-
-  defp ensure_row(link, key, threshold, source \\ "item") do
+  defp ensure_row(link, key, threshold, source) do
     now = now()
 
     repo().insert!(
@@ -166,136 +71,21 @@ defmodule PhoenixKitConsole.Alerts do
     relinked(alert, link)
   end
 
-  # A new link (the site linked again) starts its alerts afresh.
+  # A new link (the site linked again) starts its alert afresh.
   defp relinked(%Alert{link_uuid: uuid} = alert, %SiteLink{uuid: uuid}), do: alert
 
   defp relinked(alert, link) do
     alert
-    |> Ecto.Changeset.change(
-      Map.merge(reset_fields(), %{link_uuid: link.uuid, last_observed_at: now()})
-    )
-    |> repo().update!()
-  end
-
-  defp reset_fields do
-    %{
+    |> Ecto.Changeset.change(%{
+      link_uuid: link.uuid,
+      last_observed_at: now(),
       state: "ok",
-      bad_count: 0,
-      good_count: 0,
       opened_at: nil,
       confirmed_at: nil,
       pending_notice_after: nil
-    }
+    })
+    |> repo().update!()
   end
-
-  # ── readings ───────────────────────────────────────────────────────────
-
-  @doc """
-  The values a check-in stored for `link` (locked by the caller): `[{key, item}]`. Each of
-  an armed item moves its alert; a successful one also ends its "not reported" alert.
-  """
-  @spec observe(SiteLink.t(), [{String.t(), map()}], DateTime.t()) :: :ok
-  def observe(%SiteLink{} = link, values, now \\ now()) do
-    armed = armed(link.manifest)
-
-    with true <- armed != %{} and alerts_enabled?(link.site_uuid) do
-      for {key, item} <- values, threshold = armed[key], threshold != nil do
-        observe_one(link, key, threshold, item, now)
-      end
-    end
-
-    :ok
-  end
-
-  defp observe_one(link, key, threshold, item, now) do
-    alert = link |> ensure_row(key, threshold) |> reopen()
-
-    if not is_map(item) or item["error"] != nil or too_large?(item) do
-      # A collector that failed, or a value too large to keep (its card says "not stored"):
-      # no observation of the condition.
-      alert |> Ecto.Changeset.change(last_attempt_at: now) |> repo().update!()
-    else
-      bad? = rank(item["attention"]) >= rank(threshold)
-      {changes, notice} = step(alert, bad?, now)
-
-      alert =
-        alert
-        |> Ecto.Changeset.change(
-          Map.merge(changes, %{last_observed_at: now, last_attempt_at: now})
-        )
-        |> repo().update!()
-
-      if notice, do: enqueue(alert, notice)
-      reported(link, key, now)
-    end
-  end
-
-  defp too_large?(item), do: byte_size(JSON.encode!(item)) > Limits.item()
-
-  # A closed alert (the site unlinked itself, alerts were switched off) starts afresh.
-  defp reopen(%Alert{state: "closed"} = alert),
-    do: alert |> Ecto.Changeset.change(reset_fields()) |> repo().update!()
-
-  defp reopen(alert), do: alert
-
-  defp rank(attention), do: Map.get(@rank, attention, 0)
-
-  @doc """
-  One reading of `alert` (`bad?`) at `now`: `{changes, notice}`, the fields to write and
-  the notice to send (`"firing"`, `"resolved"` or nil). Pure; the table in the moduledoc.
-  """
-  @spec step(Alert.t(), boolean(), DateTime.t()) :: {map(), String.t() | nil}
-  def step(%Alert{state: state}, true, now) when state in ["ok", "closed"] do
-    {%{state: "pending", bad_count: 1, good_count: 0, opened_at: now, close_reason: nil}, nil}
-  end
-
-  def step(%Alert{state: "pending"} = a, true, now) do
-    generation = a.generation + 1
-
-    changes = %{
-      state: "firing",
-      bad_count: a.bad_count + 1,
-      good_count: 0,
-      generation: generation,
-      confirmed_at: now,
-      closed_at: nil,
-      close_reason: nil,
-      suppressed_count: 0,
-      incidents_total: a.incidents_total + 1
-    }
-
-    open_notice(a, changes, generation, now)
-  end
-
-  def step(%Alert{state: state} = a, true, now) when state in ["firing", "resolving"] do
-    changes = %{state: "firing", bad_count: a.bad_count + 1, good_count: 0}
-
-    if due?(a.pending_notice_after, now),
-      do: {Map.merge(changes, sent(a.generation, now)), "firing"},
-      else: {changes, nil}
-  end
-
-  def step(%Alert{state: "pending"}, false, _now),
-    do: {%{state: "ok", bad_count: 0, good_count: 0, opened_at: nil}, nil}
-
-  def step(%Alert{state: "firing"} = a, false, _now),
-    do: {%{state: "resolving", good_count: a.good_count + 1}, nil}
-
-  def step(%Alert{state: "resolving"} = a, false, now) do
-    changes = %{
-      state: "ok",
-      bad_count: 0,
-      good_count: 0,
-      closed_at: now,
-      close_reason: "resolved",
-      pending_notice_after: nil
-    }
-
-    # "Resolved" only to people who were told it was firing.
-    if a.notified_generation == a.generation, do: {changes, "resolved"}, else: {changes, nil}
-  end
-
-  def step(%Alert{}, false, _now), do: {%{bad_count: 0}, nil}
 
   # A new incident's notice: now, or held back while the last one is recent.
   defp open_notice(a, changes, generation, now) do
@@ -312,26 +102,12 @@ defmodule PhoenixKitConsole.Alerts do
   defp due?(nil, _now), do: false
   defp due?(at, now), do: DateTime.compare(now, at) != :lt
 
-  # A successful reading of `key`: its "not reported" alert ends.
-  defp reported(link, key, now) do
-    case repo().get_by(Alert, site_uuid: link.site_uuid, alert_key: unreported_key(key)) do
-      %Alert{state: "firing"} = alert -> resolve_console(alert, "resolved", now)
-      _ -> :ok
-    end
-  end
-
   @doc "An accepted check-in of `link` (locked by the caller): its \"stale\" alert ends."
   @spec checked_in(SiteLink.t()) :: :ok
   def checked_in(%SiteLink{} = link) do
     case repo().get_by(Alert, site_uuid: link.site_uuid, alert_key: @stale_key) do
       %Alert{state: "firing"} = alert ->
         resolve_console(alert, "resolved", now())
-        # Its items weren't reported while it was silent, which "stopped checking in"
-        # said already: their quiet time starts again now.
-        repo().update_all(
-          from(a in Alert, where: a.site_uuid == ^link.site_uuid and a.source == "item"),
-          set: [last_observed_at: now()]
-        )
 
       _ ->
         :ok
@@ -360,7 +136,7 @@ defmodule PhoenixKitConsole.Alerts do
   # ── the console's own ──────────────────────────────────────────────────
 
   @doc """
-  Raises the console's own alerts (stale sites, items not reported). Nothing while the
+  Raises the console's own alert (sites that stopped checking in). Nothing while the
   console has been up for less than max(3 delays, 10 minutes) (`:uptime` in seconds
   overrides the node's, `:now` the clock, for tests).
   """
@@ -435,49 +211,14 @@ defmodule PhoenixKitConsole.Alerts do
       DateTime.diff(now, since) > quiet ->
         fire_console(link, @stale_key, now, link.last_check_in_at)
 
+      # The site checks in: its "stopped checking in" ends even if its payloads keep
+      # failing (`checked_in/1` runs in the payload step).
       true ->
-        sweep_items(link, quiet, now, booted)
+        checked_in(link)
     end
   end
 
   defp later(a, b), do: if(DateTime.compare(a, b) == :lt, do: b, else: a)
-
-  # The site checks in: its "stopped checking in" ends even if its payloads keep failing
-  # (`checked_in/1` runs in the payload step), its armed items get the rows a failed
-  # `sync/2` left out, a held-back opening notice that is due goes (readings may have
-  # stopped), and an item not reported for its quiet time raises "not reported".
-  defp sweep_items(link, quiet, now, booted) do
-    checked_in(link)
-    armed = armed(link.manifest)
-
-    rows =
-      repo().all(
-        from(a in Alert,
-          where: a.site_uuid == ^link.site_uuid and a.source == "item",
-          where: a.alert_key in ^Map.keys(armed)
-        )
-      )
-
-    have = MapSet.new(rows, & &1.alert_key)
-    for {key, threshold} <- armed, key not in have, do: ensure_row(link, key, threshold)
-
-    Enum.each(rows, &send_due(&1, now))
-
-    rows
-    |> Enum.filter(
-      &(&1.last_observed_at && DateTime.diff(now, later(&1.last_observed_at, booted)) > quiet)
-    )
-    |> Enum.each(&fire_console(link, unreported_key(&1.alert_key), now, &1.last_observed_at))
-  end
-
-  defp send_due(%Alert{state: state} = alert, now) when state in ["firing", "resolving"] do
-    if due?(alert.pending_notice_after, now) do
-      alert = alert |> Ecto.Changeset.change(sent(alert.generation, now)) |> repo().update!()
-      enqueue(alert, "firing")
-    end
-  end
-
-  defp send_due(_alert, _now), do: :ok
 
   defp fire_console(link, key, now, since) do
     alert = ensure_row(link, key, "error", "console")
@@ -528,25 +269,6 @@ defmodule PhoenixKitConsole.Alerts do
     :ok
   end
 
-  @doc "Deletes the alerts of `keys` of a site (their items went), with their \"not reported\" ones."
-  @spec delete_keys(String.t(), [String.t()]) :: :ok
-  def delete_keys(_site_uuid, []), do: :ok
-
-  def delete_keys(site_uuid, keys) do
-    unreported = Enum.map(keys, &unreported_key/1)
-
-    repo().delete_all(
-      from(a in Alert,
-        where: a.site_uuid == ^site_uuid,
-        where:
-          (a.source == "item" and a.alert_key in ^keys) or
-            (a.source == "console" and a.alert_key in ^unreported)
-      )
-    )
-
-    :ok
-  end
-
   @doc "Deletes every alert and mute of a site (its data went: an owner's revoke, a purge)."
   @spec delete_for_site(String.t()) :: :ok
   def delete_for_site(site_uuid) do
@@ -557,18 +279,17 @@ defmodule PhoenixKitConsole.Alerts do
 
   # ── reading, muting, the owners' switch ────────────────────────────────
 
-  @doc "The alerts of a site that are firing: errors first, then warnings, oldest first."
-  @spec firing(String.t()) :: [Alert.t()]
+  @doc "The site's \"stopped checking in\" alert while it fires, else nil."
+  @spec firing(String.t()) :: Alert.t() | nil
   def firing(site_uuid) do
-    from(a in Alert, where: a.site_uuid == ^site_uuid and a.state in ["firing", "resolving"])
-    |> repo().all()
-    |> Enum.sort_by(
-      &{if(&1.threshold == "error", do: 0, else: 1),
-       &1.confirmed_at && DateTime.to_unix(&1.confirmed_at)}
+    repo().one(
+      from(a in Alert,
+        where: a.site_uuid == ^site_uuid and a.alert_key == @stale_key and a.state == "firing"
+      )
     )
   end
 
-  @doc "How many alerts are firing per site, for `site_uuids` (sites without any are left out)."
+  @doc "The sites among `site_uuids` that stopped checking in (`%{site_uuid => 1}`)."
   @spec firing_counts([String.t()]) :: %{String.t() => pos_integer()}
   def firing_counts([]), do: %{}
 
@@ -576,7 +297,7 @@ defmodule PhoenixKitConsole.Alerts do
     from(a in Alert,
       join: s in Site,
       on: s.uuid == a.site_uuid,
-      where: a.site_uuid in ^site_uuids and a.state in ["firing", "resolving"],
+      where: a.site_uuid in ^site_uuids and a.state == "firing" and a.alert_key == @stale_key,
       where: s.alerts_enabled == true,
       group_by: a.site_uuid,
       select: {a.site_uuid, count(a.uuid)}
@@ -585,49 +306,68 @@ defmodule PhoenixKitConsole.Alerts do
     |> Map.new()
   end
 
-  @doc "Whether `user_uuid` muted the alerts of `site_uuid`."
-  @spec muted?(String.t(), String.t()) :: boolean()
-  def muted?(site_uuid, user_uuid) when is_binary(user_uuid),
+  @mute_kinds ~w(alerts notices)
+
+  @doc """
+  Whether `user_uuid` muted `site_uuid`'s `kind` (`"alerts"`: stopped checking in;
+  `"notices"`: what the site sends).
+  """
+  @spec muted?(String.t(), String.t() | nil, String.t()) :: boolean()
+  def muted?(site_uuid, user_uuid, kind \\ "alerts")
+
+  def muted?(site_uuid, user_uuid, kind) when is_binary(user_uuid),
     do:
       repo().exists?(
-        from(m in AlertMute, where: m.site_uuid == ^site_uuid and m.user_uuid == ^user_uuid)
+        from(m in AlertMute,
+          where: m.site_uuid == ^site_uuid and m.user_uuid == ^user_uuid and m.kind == ^kind
+        )
       )
 
-  def muted?(_site_uuid, _user_uuid), do: false
+  def muted?(_site_uuid, _user_uuid, _kind), do: false
 
-  @doc "The sites among `site_uuids` that `user_uuid` muted."
-  @spec muted_sites(String.t(), [String.t()]) :: MapSet.t()
-  def muted_sites(user_uuid, site_uuids) do
+  @doc "The sites among `site_uuids` whose `kind` `user_uuid` muted."
+  @spec muted_sites(String.t(), [String.t()], String.t()) :: MapSet.t()
+  def muted_sites(user_uuid, site_uuids, kind \\ "alerts") do
     from(m in AlertMute,
-      where: m.user_uuid == ^user_uuid and m.site_uuid in ^site_uuids,
+      where: m.user_uuid == ^user_uuid and m.site_uuid in ^site_uuids and m.kind == ^kind,
       select: m.site_uuid
     )
     |> repo().all()
     |> MapSet.new()
   end
 
-  @doc "Mutes (or unmutes) the alerts of `site` for the person. Anyone who sees the site may."
-  @spec set_muted(Site.t(), map(), boolean()) :: :ok
-  def set_muted(%Site{uuid: site_uuid}, %{uuid: user_uuid}, true) do
+  @doc """
+  Mutes (or unmutes) one kind of `site`'s notifications for the person: `"alerts"` (stopped
+  checking in) or `"notices"` (what the site sends). Each on its own. Anyone who sees the
+  site may.
+  """
+  @spec set_muted(Site.t(), map(), boolean(), String.t()) :: :ok
+  def set_muted(site, user, muted?, kind \\ "alerts")
+
+  def set_muted(%Site{uuid: site_uuid}, %{uuid: user_uuid}, true, kind)
+      when kind in @mute_kinds do
     repo().insert!(
-      %AlertMute{site_uuid: site_uuid, user_uuid: user_uuid, inserted_at: now()},
+      %AlertMute{site_uuid: site_uuid, user_uuid: user_uuid, kind: kind, inserted_at: now()},
       on_conflict: :nothing,
-      conflict_target: [:site_uuid, :user_uuid]
+      conflict_target: [:site_uuid, :user_uuid, :kind]
     )
 
     :ok
   end
 
-  def set_muted(%Site{uuid: site_uuid}, %{uuid: user_uuid}, false) do
+  def set_muted(%Site{uuid: site_uuid}, %{uuid: user_uuid}, false, kind)
+      when kind in @mute_kinds do
     repo().delete_all(
-      from(m in AlertMute, where: m.site_uuid == ^site_uuid and m.user_uuid == ^user_uuid)
+      from(m in AlertMute,
+        where: m.site_uuid == ^site_uuid and m.user_uuid == ^user_uuid and m.kind == ^kind
+      )
     )
 
     :ok
   end
 
   @doc """
-  The owners' switch: alerts of `site` on or off for everyone (`{:error, :forbidden}` for
+  The owners' switch: the "stopped checking in" alert of `site` on or off for everyone (`{:error, :forbidden}` for
   anyone but an owner). Off closes what is firing, with no notices.
   """
   @spec set_enabled(Site.t(), map(), boolean()) :: :ok | {:error, :forbidden}
@@ -644,14 +384,8 @@ defmodule PhoenixKitConsole.Alerts do
       set: [alerts_enabled: on?, updated_at: now()]
     )
 
-    # Off closes what fires; on counts "not reported" from now (nothing was observed
-    # while off).
-    if on?,
-      do:
-        repo().update_all(from(a in Alert, where: a.site_uuid == ^site.uuid),
-          set: [last_observed_at: now(), updated_at: now()]
-        ),
-      else: close_site(site.uuid, "disabled")
+    # Off closes what fires, with no notice.
+    unless on?, do: close_site(site.uuid, "disabled")
 
     :ok
   end
