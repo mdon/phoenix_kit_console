@@ -405,3 +405,4 @@ publish has succeeded.
   `site_info` beyond the name) are groundwork for the fork
   and wake-up diagnostics no page shows yet. Don't drop them as dead code, and don't
   build on them without the page that justifies them.
+- **Server and runtime health.** An idea, not planned: see dev_docs/ideas/runtime-health.md (level 1 an app-runtime core item, level 2 machine memory/OOM). Trigger: someone asking for it.
