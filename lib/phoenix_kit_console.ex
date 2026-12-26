@@ -398,7 +398,7 @@ defmodule PhoenixKitConsole do
           sources = Items.sources(link, business: business)
 
           notices? =
-            PhoenixKitConsole.Notices.capable?(link) or MapSet.member?(with_notices, site.uuid)
+            PhoenixKitConsole.Notices.capable?(link) or Map.has_key?(with_notices, site.uuid)
 
           site_tabs(site, sources, notices?, idx, 670 + idx * 20)
         end)

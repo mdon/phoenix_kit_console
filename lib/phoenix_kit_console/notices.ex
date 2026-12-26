@@ -725,13 +725,13 @@ defmodule PhoenixKitConsole.Notices do
   end
 
   @doc "The sites of `site_uuids` that hold notices, in one query (the sidebar)."
-  @spec sites_with_notices([String.t()]) :: MapSet.t()
-  def sites_with_notices([]), do: MapSet.new()
+  @spec sites_with_notices([String.t()]) :: %{String.t() => true}
+  def sites_with_notices([]), do: %{}
 
   def sites_with_notices(site_uuids) do
     from(n in Notice, where: n.site_uuid in ^site_uuids, distinct: true, select: n.site_uuid)
     |> repo().all()
-    |> MapSet.new()
+    |> Map.new(&{&1, true})
   end
 
   @doc "Whether a site's console link said it takes notices."
