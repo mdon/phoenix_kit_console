@@ -613,17 +613,8 @@ defmodule PhoenixKitConsole.Notices do
       with %Notice{state: "open", delivery: "cooldown"} = notice <-
              repo().one(from(n in Notice, where: n.uuid == ^uuid, lock: "FOR UPDATE")),
            %Site{notices_mode: "allow", status: status} = site when status != "unlinked" <-
-             repo().get(Site, notice.site_uuid) do
-        if held?(site, now) do
-          # Held now: it waits for the hold to end, and goes then if still open.
-          notice
-          |> Ecto.Changeset.change(notify_after: site.notices_held_until)
-          |> repo().update!()
-        else
-          notice = notice |> Ecto.Changeset.change(notify_after: nil) |> repo().update!()
-          decide(%{notice | delivery: "pending"}, site, :opened_late, now)
-        end
-      end
+             repo().get(Site, notice.site_uuid),
+           do: sweep_due(notice, site, now)
     end)
   rescue
     e ->
@@ -632,6 +623,18 @@ defmodule PhoenixKitConsole.Notices do
       )
 
       :ok
+  end
+
+  # Held now: it waits for the hold to end, and goes then if still open.
+  defp sweep_due(notice, site, now) do
+    if held?(site, now) do
+      notice
+      |> Ecto.Changeset.change(notify_after: site.notices_held_until)
+      |> repo().update!()
+    else
+      notice = notice |> Ecto.Changeset.change(notify_after: nil) |> repo().update!()
+      decide(%{notice | delivery: "pending"}, site, :opened_late, now)
+    end
   end
 
   # ── reading ─────────────────────────────────────────────────────────────
