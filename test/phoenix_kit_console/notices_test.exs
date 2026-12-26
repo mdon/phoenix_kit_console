@@ -157,7 +157,8 @@ defmodule PhoenixKitConsole.NoticesTest do
         event("k.title", title: String.duplicate("x", 121)),
         event("k.message", message: String.duplicate("x", 1_001)),
         event("k.notitle", title: nil),
-        event("k.seq", seq: 0)
+        event("k.seq", seq: 0),
+        event("k.id", id: "short")
       ]
 
       {_s, reply} = send_notices(s, bad)

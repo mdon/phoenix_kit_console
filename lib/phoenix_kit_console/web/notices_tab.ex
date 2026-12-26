@@ -313,19 +313,19 @@ PhoenixKit.ConsoleAgent.resolve("shelly.signed_out")|
     <div class="rounded-xl border border-base-300 bg-base-100 p-4 flex flex-col gap-3 text-sm" id="notices-owner">
       <p class="font-semibold">{gettext("For everyone (owners)")}</p>
       <form id="notices-settings-form" phx-change="notices_settings" class="flex flex-wrap gap-4">
-        <label class="flex flex-col gap-1">
-          <span class="text-xs text-base-content/70">{gettext("Notices from this site")}</span>
+        <div class="flex flex-col gap-1">
+          <span id="notices-mode-label" class="text-xs text-base-content/70">{gettext("Notices from this site")}</span>
           <label class="select select-sm">
-            <select name="mode" id="notices-mode">
+            <select name="mode" id="notices-mode" aria-labelledby="notices-mode-label">
               <option value="allow" selected={@site.notices_mode == "allow"}>{gettext("Allowed")}</option>
               <option value="block" selected={@site.notices_mode == "block"}>{gettext("Blocked")}</option>
             </select>
           </label>
-        </label>
-        <label class="flex flex-col gap-1">
-          <span class="text-xs text-base-content/70">{gettext("Tell people from")}</span>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span id="notices-min-level-label" class="text-xs text-base-content/70">{gettext("Tell people from")}</span>
           <label class="select select-sm">
-            <select name="min_level" id="notices-min-level">
+            <select name="min_level" id="notices-min-level" aria-labelledby="notices-min-level-label">
               <option
                 :for={level <- Enum.reverse(Notices.levels())}
                 value={level}
@@ -335,7 +335,7 @@ PhoenixKit.ConsoleAgent.resolve("shelly.signed_out")|
               </option>
             </select>
           </label>
-        </label>
+        </div>
       </form>
       <p class="text-xs text-base-content/60">
         {gettext(

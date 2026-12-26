@@ -1980,7 +1980,7 @@ msgstr "Saad selle saidi teateid jälle."
 msgid "Your notifications"
 msgstr "Sinu teavitused"
 
-#: lib/phoenix_kit_console/notices.ex:847
+#: lib/phoenix_kit_console/notices.ex:868
 #, elixir-autogen, elixir-format
 msgid "[link removed]"
 msgstr "[link eemaldatud]"

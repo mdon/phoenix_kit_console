@@ -1984,7 +1984,7 @@ msgstr "Вы снова получаете сообщения этого сай�
 msgid "Your notifications"
 msgstr "Ваши уведомления"
 
-#: lib/phoenix_kit_console/notices.ex:847
+#: lib/phoenix_kit_console/notices.ex:868
 #, elixir-autogen, elixir-format
 msgid "[link removed]"
 msgstr "[ссылка удалена]"

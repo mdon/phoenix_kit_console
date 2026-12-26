@@ -48,7 +48,9 @@ defmodule PhoenixKitConsole.Notices do
   (`sites.notices_min_level`, `warning` by default) is told to the owners and operators of
   the site's organisation, minus those who muted the site's notices
   (`PhoenixKitConsole.NoticeNotifyWorker`), through three notification types, one per
-  level. Its resolve is told to the people told it opened.
+  level. Its resolve is told to the people told it opened. An incident that is over before
+  its notice went out (opened and resolved in one check-in, or before the job ran) tells
+  nobody: it is on the page, and there is nothing left to do.
 
   ## Limits
 
@@ -115,9 +117,11 @@ defmodule PhoenixKitConsole.Notices do
     lock_site(link.site_uuid)
     site = repo().get!(Site, link.site_uuid)
 
+    # An entry with no id we could name in the reply is skipped; one whose id is text but
+    # not an id is refused, so the site drops it.
     notices
+    |> Enum.filter(&(is_map(&1) and nameable?(&1["id"])))
     |> Enum.take(@per_check_in)
-    |> Enum.filter(&(is_map(&1) and id?(&1["id"])))
     |> Enum.sort_by(&if(is_integer(&1["seq"]), do: &1["seq"], else: 0))
     |> Enum.reduce({%{ack: [], refused: %{}}, nil}, fn entry, {acc, counts} ->
       counts = counts || counts(site, now)
@@ -160,6 +164,9 @@ defmodule PhoenixKitConsole.Notices do
 
   defp id?(id), do: is_binary(id) and Regex.match?(@id, id)
 
+  # Printable ASCII, short: safe to name back in the reply.
+  defp nameable?(id), do: is_binary(id) and Regex.match?(~r/\A[\x20-\x7E]{1,64}\z/, id)
+
   defp lock_site(site_uuid) do
     repo().query!("SELECT pg_advisory_xact_lock(hashtext($1))", [
       "phoenix_kit_console_site_notices:" <> site_uuid
@@ -190,7 +197,8 @@ defmodule PhoenixKitConsole.Notices do
   end
 
   defp take(link, site, entry, counts, now) do
-    with {:ok, event} <- validate(entry),
+    with true <- id?(entry["id"]) || {:refused, "invalid"},
+         {:ok, event} <- validate(entry),
          :ok <- allowed(site) do
       cond do
         duplicate?(link, event) -> {:ack, counts}
