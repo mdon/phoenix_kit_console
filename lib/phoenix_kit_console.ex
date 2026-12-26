@@ -385,14 +385,20 @@ defmodule PhoenixKitConsole do
   def console_children(scope) do
     case scope do
       %{user: %{uuid: _} = user} ->
-        user
-        |> Sites.list_for_user()
+        listed = Sites.list_for_user(user)
+        # One query for all of them, not one per site.
+        with_notices =
+          PhoenixKitConsole.Notices.sites_with_notices(Enum.map(listed, & &1.site.uuid))
+
+        listed
         |> Enum.with_index()
         |> Enum.flat_map(fn {%{site: site, role: role}, idx} ->
           business = Context.can?(%{role: role}, :view_business)
           link = Sites.current_link(site)
           sources = Items.sources(link, business: business)
-          notices? = PhoenixKitConsole.Notices.any?(site, link)
+
+          notices? =
+            PhoenixKitConsole.Notices.capable?(link) or MapSet.member?(with_notices, site.uuid)
 
           site_tabs(site, sources, notices?, idx, 670 + idx * 20)
         end)

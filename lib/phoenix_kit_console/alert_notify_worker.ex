@@ -117,11 +117,19 @@ defmodule PhoenixKitConsole.AlertNotifyWorker do
   def site_name(site) do
     host =
       case site.url && URI.parse(site.url) do
-        %URI{host: host} when is_binary(host) and host != "" -> host
+        %URI{host: host} when is_binary(host) and host != "" -> String.downcase(host)
         _ -> nil
       end
 
-    Alerts.clean_title(host || Sites.display_name(site), domains: true) || gettext("a site")
+    cond do
+      # A plain host as it is (the last labels decide whose it is, so a long one keeps
+      # its end).
+      is_binary(host) and Regex.match?(~r/\A[a-z0-9.\-:\[\]]{1,253}\z/, host) ->
+        if String.length(host) > 80, do: "…" <> String.slice(host, -79, 79), else: host
+
+      true ->
+        Alerts.clean_title(host || Sites.display_name(site), domains: true) || gettext("a site")
+    end
   end
 
   # ── who, and how many ─────────────────────────────────────────────────

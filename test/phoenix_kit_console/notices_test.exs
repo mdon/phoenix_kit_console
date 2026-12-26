@@ -169,6 +169,30 @@ defmodule PhoenixKitConsole.NoticesTest do
       assert {:refused, "invalid"} = Notices.validate(event("k.utf", title: <<0xFF, 0xFE>>))
     end
 
+    test "lengths count code points, as the columns do: one long grapheme is refused, not a 500" do
+      s = linked_site()
+      # One grapheme, 121 code points.
+      e = event("k.marks", title: "a" <> String.duplicate("\u0301", 120))
+      {_s, reply} = send_notices(s, [e])
+      assert reply["notices_refused"] == %{e["id"] => "invalid"}
+    end
+
+    test "a level that isn't one is refused, even false" do
+      assert {:refused, "invalid"} = Notices.validate(event("k.a", level: false))
+      assert {:ok, %{level: "warning"}} = Notices.validate(Map.delete(event("k.a"), "level"))
+    end
+
+    test "the site's time is kept only as a timestamp, in one form" do
+      s = linked_site()
+      bad = Map.put(event("k.a"), "at", "2026-12-26\u0000")
+      odd = Map.put(event("k.b"), "at", "2026-12-26T16:25:00.123+02:00")
+      {_s, reply} = send_notices(s, [bad, odd])
+      assert length(reply["notices_ack"]) == 2
+
+      assert Repo.all(from(e in NoticeEvent, order_by: e.event_key, select: e.reported_at)) ==
+               [nil, "2026-12-26T14:25:00Z"]
+    end
+
     test "controls, bidi and zero-width marks go; the title is one line; the message keeps its lines" do
       {:ok, e} =
         Notices.validate(
@@ -180,6 +204,17 @@ defmodule PhoenixKitConsole.NoticesTest do
 
       assert e.title == "Sign in again"
       assert e.message == "Line one\n\nLine two x"
+
+      {:ok, e} =
+        Notices.validate(
+          event("k.b",
+            title: "A\u00ADB\u034FC\u3164D",
+            message: "one\u2028two\u2029\u2029\u2029\u2029three"
+          )
+        )
+
+      assert e.title == "ABCD"
+      assert e.message == "one\ntwo\n\nthree"
     end
 
     test "for a notification: one line, links removed, at most 200 characters" do
@@ -195,6 +230,22 @@ defmodule PhoenixKitConsole.NoticesTest do
       assert out =~ "[link removed]"
       assert String.length(Notices.for_notification(String.duplicate("é ", 300))) == 200
       assert Notices.for_notification(nil) == nil
+
+      out = Notices.for_notification("Go to пример.рф, evil｡com or call tel:+12025550123")
+      refute out =~ "пример"
+      refute out =~ "evil"
+      refute out =~ "2025550123"
+    end
+
+    test "the host a notice is from: as linked, its end kept when long" do
+      long = String.duplicate("a", 60) <> ".trusted.example.com.evil.net"
+      site = %Site{url: "https://" <> long <> "/", name: "Trusted"}
+      name = PhoenixKitConsole.AlertNotifyWorker.site_name(site)
+      assert String.ends_with?(name, ".evil.net")
+      assert String.length(name) <= 80
+
+      assert PhoenixKitConsole.AlertNotifyWorker.site_name(%Site{url: "https://www.example.org"}) ==
+               "www.example.org"
     end
   end
 
@@ -259,6 +310,40 @@ defmodule PhoenixKitConsole.NoticesTest do
       assert Enum.any?(incidents(), &(&1.delivery == "cooldown"))
 
       {_s, _} = send_notices(s, [event("k.a", level: "critical")])
+      assert length(jobs()) == before + 1
+    end
+
+    test "a cooldown the sweep finds blocked meanwhile stays untold" do
+      s = linked_site()
+      {s, _} = send_notices(s, [event("k.a", level: "warning")])
+      run_jobs()
+      {s, _} = send_notices(s, [resolved("k.a")])
+      {s, _} = send_notices(s, [event("k.a", level: "warning")])
+      assert %Notice{delivery: "cooldown"} = Repo.get_by!(Notice, event_key: "k.a", state: "open")
+      before = length(jobs())
+
+      :ok = Notices.configure(site(s), s.user, mode: "block")
+      :ok = Notices.sweep(DateTime.add(DateTime.utc_now(), 3_600))
+      assert length(jobs()) == before
+      assert %Notice{notified_level: nil} = Repo.get_by!(Notice, event_key: "k.a", state: "open")
+    end
+
+    test "a cooldown that comes due while the site is held waits for the hold to end" do
+      s = linked_site()
+      {s, _} = send_notices(s, [event("k.a", level: "warning")])
+      run_jobs()
+      {s, _} = send_notices(s, [resolved("k.a")])
+      {s, _} = send_notices(s, [event("k.a", level: "warning")])
+      held_until = DateTime.add(DateTime.utc_now(), 7_200) |> DateTime.truncate(:second)
+      Repo.update!(change(site(s), notices_held_until: held_until))
+
+      :ok = Notices.sweep(DateTime.add(DateTime.utc_now(), 3_600))
+
+      assert %Notice{delivery: "cooldown", notify_after: ^held_until} =
+               Repo.get_by!(Notice, event_key: "k.a", state: "open")
+
+      before = length(jobs())
+      :ok = Notices.sweep(DateTime.add(held_until, 1))
       assert length(jobs()) == before + 1
     end
 
@@ -386,6 +471,34 @@ defmodule PhoenixKitConsole.NoticesTest do
 
       :ok = Notices.configure(site(s), s.user, release: true)
       refute Notices.held?(site(s), DateTime.utc_now())
+    end
+
+    test "released: what was told before doesn't hold it again, and the held notice isn't sent" do
+      set_limit(:notices_notified_per_site_hour, 2)
+      s = linked_site()
+      {s, _} = send_notices(s, [event("k.a"), event("k.b"), event("k.c")])
+      assert Notices.held?(site(s), DateTime.utc_now())
+
+      :ok = Notices.configure(site(s), s.user, release: true)
+      # The held notice's job runs after the release: it says nothing.
+      run_jobs()
+      assert entries("console.notices_held") == []
+
+      {s, _} = send_notices(s, [event("k.d")])
+      refute Notices.held?(site(s), DateTime.utc_now())
+      assert Repo.get_by!(Notice, event_key: "k.d").delivery == "sent"
+    end
+
+    test "a rise while held keeps what people were told" do
+      set_limit(:notices_notified_per_site_hour, 1)
+      s = linked_site()
+      {s, _} = send_notices(s, [event("k.a", level: "warning"), event("k.b")])
+      assert Notices.held?(site(s), DateTime.utc_now())
+
+      {_s, _} = send_notices(s, [event("k.a", level: "critical")])
+
+      assert %Notice{delivery: "sent", notified_level: "warning"} =
+               Repo.get_by!(Notice, event_key: "k.a")
     end
   end
 

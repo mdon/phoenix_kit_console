@@ -55,7 +55,8 @@ defmodule PhoenixKitConsole.Web.NoticesTab do
       assigns
       |> assign(:host, AlertNotifyWorker.site_name(assigns.site))
       |> assign(:held, Notices.held?(assigns.site, assigns.now))
-      |> assign(:closed?, Enum.any?(assigns.notices, &(&1.state != "open")))
+      # Storage full also offers it: resolves of nothing open fill it without a card.
+      |> assign(:closed?, assigns.full or Enum.any?(assigns.notices, &(&1.state != "open")))
 
     ~H"""
     <div class="flex flex-col gap-4" id="notices-tab">
@@ -209,7 +210,7 @@ PhoenixKit.ConsoleAgent.resolve("shelly.signed_out")|
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-base-content/60 [&_time]:pointer-events-none">
         <span>{gettext("first")} <.ago datetime={@notice.first_at} now={@now} zone={@zone} /></span>
         <span :if={@notice.occurrences > 1}>
-          {ngettext("reported once", "reported %{count} times", @notice.occurrences)}
+          {ngettext("reported %{count} time", "reported %{count} times", @notice.occurrences)}
         </span>
         <span :if={@notice.resolved_at}>
           {gettext("resolved")} <.ago datetime={@notice.resolved_at} now={@now} zone={@zone} />

@@ -22,7 +22,7 @@ defmodule PhoenixKitConsole.Web.SitesLive do
   import PhoenixKitConsole.Web.Components
   import PhoenixKitConsole.Web.NoticesTab, only: [level_badge: 1]
 
-  alias PhoenixKitConsole.{Events, Items, Notices, Orgs, Sites}
+  alias PhoenixKitConsole.{AlertNotifyWorker, Events, Items, Notices, Orgs, Sites}
   alias PhoenixKitConsole.Web.Context
 
   @tick_ms 30_000
@@ -471,7 +471,7 @@ defmodule PhoenixKitConsole.Web.SitesLive do
         id={"open-notice-" <> n.uuid}
       >
         <.level_badge level={n.level} />
-        <span class="font-semibold">{Sites.display_name(site)}</span>
+        <span class="font-semibold">{AlertNotifyWorker.site_name(site)}</span>
         <span class="break-words min-w-0">{n.title}</span>
         <span class="text-xs text-base-content/60 ml-auto [&_time]:pointer-events-none">
           <.ago datetime={n.first_at} now={@now} zone={@zone} />

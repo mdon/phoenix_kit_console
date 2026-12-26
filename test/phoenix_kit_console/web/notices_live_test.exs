@@ -126,6 +126,37 @@ defmodule PhoenixKitConsole.Web.NoticesLiveTest do
     assert has_element?(view, "#notices-blocked")
   end
 
+  test "a change of one field writes only it: another owner's block stays", %{conn: conn} do
+    user = user_fixture()
+    s = send_notices(linked_site(user), [event("k.a", 1)])
+    {:ok, view, _} = live(sign_in(conn, user), path(s, "/notices"))
+
+    # Another owner blocks the site meanwhile; this page still shows "allow".
+    :ok = PhoenixKitConsole.Notices.configure(Repo.get!(Site, s.site_id), user, mode: "block")
+
+    render_change(view, "notices_settings", %{
+      "_target" => ["min_level"],
+      "mode" => "allow",
+      "min_level" => "critical"
+    })
+
+    site = Repo.get!(Site, s.site_id)
+    assert site.notices_mode == "block"
+    assert site.notices_min_level == "critical"
+  end
+
+  test "with storage full, an owner is offered to delete what no card shows", %{conn: conn} do
+    Application.put_env(:phoenix_kit_console, :notices_stored_per_site, 1)
+    on_exit(fn -> Application.delete_env(:phoenix_kit_console, :notices_stored_per_site) end)
+    user = user_fixture()
+    # A resolve of nothing open: an event with no incident.
+    s = send_notices(linked_site(user), [event("k.a", 1, state: "resolved", title: nil)])
+    {:ok, view, _} = live(sign_in(conn, user), path(s, "/notices"))
+    assert has_element?(view, "#notices-full")
+    view |> element("#notices-delete-closed") |> render_click()
+    refute has_element?(view, "#notices-full")
+  end
+
   test "an operator dismisses and mutes, without the owners' box; a viewer neither", %{conn: conn} do
     owner = user_fixture()
     s = send_notices(linked_site(owner), [event("k.a", 1)])

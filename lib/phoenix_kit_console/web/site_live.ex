@@ -671,8 +671,14 @@ defmodule PhoenixKitConsole.Web.SiteLive do
   end
 
   def handle_event("notices_settings", params, socket) do
+    # Only the field that changed: the form sends both, and the other may be stale (another
+    # owner changed it meanwhile).
     changes =
-      [mode: params["mode"], min_level: params["min_level"]]
+      case params["_target"] do
+        ["mode"] -> [mode: params["mode"]]
+        ["min_level"] -> [min_level: params["min_level"]]
+        _ -> [mode: params["mode"], min_level: params["min_level"]]
+      end
       |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
     {:noreply, configure_notices(socket, changes, gettext("Saved."))}

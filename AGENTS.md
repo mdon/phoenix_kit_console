@@ -308,7 +308,8 @@ alerts and mutes too, and clears the active links' `manifest_hash`, so every sit
 manifest again and its `notify` fields are read (a site that never declared one is
 unaffected: core adds the key only when set). V11 adds `notices` and `notice_events`,
 `notices_mode` / `notices_min_level` / `notices_held_until` on sites and a `kind` on mutes,
-deletes the alert rows other than `console.stale` (item alerts are gone), and makes the
+closes the alert rows other than `console.stale` as `retired` (item alerts are gone; the
+rows are kept), and makes the
 retire trigger delete notices too. Adding a version means bumping
 `@current_version` and adding the step; every statement stays schema-qualified with
 the prefix, index names bare, existence checks anchored to the target schema, and

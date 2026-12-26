@@ -53,16 +53,17 @@ defmodule PhoenixKitConsole.NoticeNotifyWorker do
         args: %{"notice_uuid" => uuid, "transition" => transition, "level" => level}
       })
       when transition in ["opened", "escalated", "resolved"] and level in @levels do
-    repo().transaction(fn -> deliver(uuid, transition, level) end)
-    :ok
+    result(repo().transaction(fn -> deliver(uuid, transition, level) end))
   end
 
   def perform(%Oban.Job{args: %{"site_uuid" => site_uuid, "transition" => "held"} = args}) do
-    repo().transaction(fn -> deliver_held(site_uuid, args["until"]) end)
-    :ok
+    result(repo().transaction(fn -> deliver_held(site_uuid, args["until"]) end))
   end
 
   def perform(_job), do: :ok
+
+  defp result({:ok, _}), do: :ok
+  defp result({:error, reason}), do: {:error, reason}
 
   defp deliver(uuid, transition, level) do
     with %Notice{site_uuid: site_uuid} <- repo().get(Notice, uuid),
@@ -93,7 +94,9 @@ defmodule PhoenixKitConsole.NoticeNotifyWorker do
     with %Site{org_uuid: org_uuid} <- repo().get(Site, site_uuid),
          _ <- lock(org_uuid),
          %Site{notices_mode: "allow", status: status} = site when status != "unlinked" <-
-           repo().get(Site, site_uuid) do
+           repo().get(Site, site_uuid),
+         # Still this hold: one released (or over) meanwhile says nothing.
+         true <- still_held?(site, until) do
       host = AlertNotifyWorker.site_name(site)
 
       message = %{
@@ -111,9 +114,18 @@ defmodule PhoenixKitConsole.NoticeNotifyWorker do
         link: Routes.path("/admin/console/sites/#{site.uuid}/notices")
       }
 
-      send_all(site, message, recipients(site, nil, "held"))
+      if sent_in_org(site.org_uuid, message.key) <
+           Limits.config(:notice_notifications_per_org_hour, 100),
+         do: send_all(site, message, recipients(site, nil, "held"))
     end
   end
+
+  defp still_held?(%Site{notices_held_until: %DateTime{} = held}, until) when is_integer(until),
+    do:
+      DateTime.to_unix(held) == until and
+        Notices.held?(%Site{notices_held_until: held}, DateTime.utc_now())
+
+  defp still_held?(_site, _until), do: false
 
   defp lock(org_uuid) do
     repo().query!("SELECT pg_advisory_xact_lock(hashtext($1))", [
@@ -126,13 +138,15 @@ defmodule PhoenixKitConsole.NoticeNotifyWorker do
   defp message(notice, transition, level) do
     site = repo().get!(Site, notice.site_uuid)
     host = AlertNotifyWorker.site_name(site)
-    title = Notices.for_notification(notice.title, 120)
+    # Cleaned inside the closures, so "[link removed]" is in the recipient's language.
+    title = fn -> Notices.for_notification(notice.title, 120) end
 
-    detail =
+    detail = fn ->
       case transition do
         "resolved" -> Notices.for_notification(notice.resolution_message)
         _ -> Notices.for_notification(notice.message)
       end
+    end
 
     %{
       key: "#{notice.uuid}:#{transition}:#{level}",
@@ -142,7 +156,7 @@ defmodule PhoenixKitConsole.NoticeNotifyWorker do
           else: "console.notice_#{level}"
         ),
       title: fn -> heading(level, transition) end,
-      text: fn -> text(host, title, detail, transition) end,
+      text: fn -> text(host, title.(), detail.(), transition) end,
       icon: icon(level, transition),
       notice_uuid: notice.uuid,
       link: Routes.path("/admin/console/sites/#{site.uuid}/notices") <> "#notice-" <> notice.uuid

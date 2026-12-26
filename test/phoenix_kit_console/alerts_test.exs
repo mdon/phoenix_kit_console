@@ -284,7 +284,7 @@ defmodule PhoenixKitConsole.AlertsTest do
   end
 
   describe "migration V11" do
-    test "item and \"not reported\" alerts go; the stale alert and its mutes stay" do
+    test "item and \"not reported\" alerts are kept, closed; the stale alert and its mutes stay" do
       s = stale(linked_site())
       site = Repo.get!(Site, s.site_id)
       :ok = Alerts.set_muted(site, s.user, true, "alerts")
@@ -302,7 +302,11 @@ defmodule PhoenixKitConsole.AlertsTest do
 
       for sql <- PhoenixKitConsole.Migrations.up_v11_statements("public"), do: Repo.query!(sql)
 
-      assert Repo.all(from(a in Alert, select: a.alert_key)) == [Alerts.stale_key()]
+      # Nothing is deleted: the item alert is closed, as retired.
+      assert %Alert{state: "closed", close_reason: "retired"} =
+               Repo.get_by!(Alert, alert_key: "app.shelly_sign_in")
+
+      assert %Alert{state: "firing"} = Repo.get_by!(Alert, alert_key: Alerts.stale_key())
       assert [%AlertMute{kind: "alerts"}] = Repo.all(AlertMute)
     end
 

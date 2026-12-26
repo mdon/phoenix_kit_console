@@ -59,15 +59,21 @@ defmodule PhoenixKitConsole.Notices do
     * `notices_open_per_site` (100): open incidents; a new key past it waits
     * `notices_stored_per_site` (5,000): stored events; past it new notices wait until
       someone deletes closed ones (nothing is deleted for them)
-    * `notices_notified_per_site_hour` (10): incidents told about in an hour. Past it the
+    * `notices_notified_per_site_hour` (10): incidents told about in an hour (an incident
+      that rises counts once; since the last hold ended, at most an hour back). Past it the
       site is **held** for an hour (`sites.notices_held_until`): its notices are still
       taken, stored and shown, marked `held`, and nobody is told; the owners and operators
       get one notice that it is held. An owner may release it sooner.
     * `notice_cooldown_seconds` (900): a key re-opened within that time of its last notice
       is `cooldown`, and its notice goes at the next sweep if it is still open.
 
-  A resolve of an open incident is always taken. The owners' `notices_mode` `block`
-  refuses everything (`blocked`).
+  A resolve of an open incident is always taken, and is told to those told it opened even
+  while the site is held (it is good news, and at most one per notice told). The owners'
+  `notices_mode` `block` refuses everything (`blocked`). The limits are counted under a
+  lock per site, so two links of one site (or the sweep) can't pass them together.
+
+  Deleting a notice by hand deletes its events too: a check-in resent after that (its
+  reply lost) brings it back as new.
   """
   use Gettext, backend: PhoenixKitConsole.Gettext
 
@@ -105,6 +111,8 @@ defmodule PhoenixKitConsole.Notices do
   def receive(link, notices, now \\ now())
 
   def receive(%SiteLink{} = link, notices, now) when is_list(notices) do
+    # One site at a time (two links of a site, the sweep): its limits are counted once.
+    lock_site(link.site_uuid)
     site = repo().get!(Site, link.site_uuid)
 
     notices
@@ -151,6 +159,12 @@ defmodule PhoenixKitConsole.Notices do
   end
 
   defp id?(id), do: is_binary(id) and Regex.match?(@id, id)
+
+  defp lock_site(site_uuid) do
+    repo().query!("SELECT pg_advisory_xact_lock(hashtext($1))", [
+      "phoenix_kit_console_site_notices:" <> site_uuid
+    ])
+  end
 
   defp counts(site, now) do
     hour = DateTime.add(now, -3_600)
@@ -259,7 +273,7 @@ defmodule PhoenixKitConsole.Notices do
          true <- Regex.match?(@key, key) and not String.starts_with?(key, "console."),
          seq when is_integer(seq) and seq > 0 and seq < 9_007_199_254_740_992 <- entry["seq"],
          state when state in ["open", "resolved"] <- entry["state"],
-         level when level in @levels <- entry["level"] || "warning",
+         level when level in @levels <- Map.get(entry, "level") |> default("warning"),
          {:ok, title} <- text(entry["title"], @max_title, :title),
          {:ok, message} <- text(entry["message"], @max_message, :message),
          true <- state == "resolved" or title != nil do
@@ -279,12 +293,21 @@ defmodule PhoenixKitConsole.Notices do
     end
   end
 
-  defp reported_at(at) when is_binary(at) and byte_size(at) <= 40,
-    do: if(String.valid?(at), do: at)
+  defp default(nil, value), do: value
+  defp default(given, _value), do: given
+
+  # The site's own time, as it said it: kept only as a well-formed timestamp, written back
+  # in one form (never the site's bytes).
+  defp reported_at(at) when is_binary(at) and byte_size(at) <= 40 do
+    case DateTime.from_iso8601(at) do
+      {:ok, dt, _offset} -> dt |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+      _ -> nil
+    end
+  end
 
   defp reported_at(_), do: nil
 
-  @controls ~r/[\x{0000}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}\x{007F}-\x{009F}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{061C}\x{FEFF}\x{E0000}-\x{E007F}]/u
+  @controls ~r/[\x{0000}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}\x{007F}-\x{009F}\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2060}-\x{2064}\x{2066}-\x{2069}\x{061C}\x{FEFF}\x{00AD}\x{034F}\x{115F}\x{1160}\x{17B4}\x{17B5}\x{180B}-\x{180F}\x{3164}\x{FFA0}\x{E0000}-\x{E007F}]/u
 
   @doc false
   # `{:ok, cleaned | nil}` or `:error` (not text, or longer than `max` characters once
@@ -297,7 +320,8 @@ defmodule PhoenixKitConsole.Notices do
 
       cond do
         cleaned == "" -> {:ok, nil}
-        String.length(cleaned) > max -> :error
+        # Code points, as varchar counts them (one grapheme may hold many).
+        length(String.codepoints(cleaned)) > max -> :error
         true -> {:ok, cleaned}
       end
     else
@@ -310,7 +334,7 @@ defmodule PhoenixKitConsole.Notices do
   defp clean(value, field) do
     value =
       value
-      |> String.replace(~r/\r\n?/u, "\n")
+      |> String.replace(~r/\r\n?|[\x{2028}\x{2029}\x{0085}]/u, "\n")
       |> String.replace(@controls, "")
 
     case field do
@@ -427,16 +451,20 @@ defmodule PhoenixKitConsole.Notices do
 
   # Whether people are told now, and why not.
   defp decide(notice, site, transition, now) do
+    # Its hold as it is now (an earlier notice of this check-in may have started one).
+    site = repo().get!(Site, site.uuid)
+
     cond do
       rank(notice.level) < rank(site.notices_min_level) ->
         set_delivery(notice, "below_level")
 
-      held?(repo().get!(Site, site.uuid), now) ->
-        set_delivery(notice, "held")
+      # A rise while held tells nobody; what people were told already stays as it was.
+      held?(site, now) ->
+        held(notice)
 
       flooding?(site, now) ->
         hold(site, now)
-        set_delivery(notice, "held")
+        held(notice)
 
       transition == :opened and cooling?(notice, now) != nil ->
         notice
@@ -447,6 +475,9 @@ defmodule PhoenixKitConsole.Notices do
         notify(notice, transition, now)
     end
   end
+
+  defp held(%Notice{notified_level: nil} = notice), do: set_delivery(notice, "held")
+  defp held(notice), do: notice
 
   defp set_delivery(notice, delivery),
     do: notice |> Ecto.Changeset.change(delivery: delivery) |> repo().update!()
@@ -474,12 +505,20 @@ defmodule PhoenixKitConsole.Notices do
   def held?(%Site{notices_held_until: nil}, _now), do: false
   def held?(%Site{notices_held_until: until}, now), do: DateTime.compare(until, now) == :gt
 
+  # Counted since the last hold ended (or was released), at most an hour back: what was
+  # told before a hold doesn't start the next one.
   defp flooding?(site, now) do
     since = DateTime.add(now, -3_600)
 
+    since =
+      case site.notices_held_until do
+        %DateTime{} = ended -> if DateTime.compare(ended, since) == :gt, do: ended, else: since
+        nil -> since
+      end
+
     repo().aggregate(
       from(n in Notice,
-        where: n.site_uuid == ^site.uuid and n.notified_at >= ^since
+        where: n.site_uuid == ^site.uuid and n.notified_at > ^since
       ),
       :count
     ) >= Limits.config(:notices_notified_per_site_hour, 10)
@@ -545,25 +584,45 @@ defmodule PhoenixKitConsole.Notices do
         from(n in Notice,
           where: n.state == "open" and n.delivery == "cooldown",
           where: not is_nil(n.notify_after) and n.notify_after <= ^now,
-          select: n.uuid
+          select: {n.uuid, n.site_uuid}
         )
       )
 
-    Enum.each(due, fn uuid ->
-      repo().transaction(fn ->
-        with %Notice{state: "open", delivery: "cooldown"} = notice <-
-               repo().one(from(n in Notice, where: n.uuid == ^uuid, lock: "FOR UPDATE")),
-             %Site{} = site <- repo().get(Site, notice.site_uuid) do
-          notice = notice |> Ecto.Changeset.change(notify_after: nil) |> repo().update!()
-          decide(%{notice | delivery: "pending"}, site, :opened_late, now)
-        end
-      end)
-    end)
-
+    Enum.each(due, &sweep_one(&1, now))
     :ok
   rescue
     e ->
       Logger.warning("[PhoenixKitConsole] the notices sweep failed: #{inspect(e.__struct__)}")
+      :ok
+  end
+
+  # One notice's failure doesn't skip the others.
+  defp sweep_one({uuid, site_uuid}, now) do
+    repo().transaction(fn ->
+      lock_site(site_uuid)
+
+      # Blocked or unlinked meanwhile: it stays untold.
+      with %Notice{state: "open", delivery: "cooldown"} = notice <-
+             repo().one(from(n in Notice, where: n.uuid == ^uuid, lock: "FOR UPDATE")),
+           %Site{notices_mode: "allow", status: status} = site when status != "unlinked" <-
+             repo().get(Site, notice.site_uuid) do
+        if held?(site, now) do
+          # Held now: it waits for the hold to end, and goes then if still open.
+          notice
+          |> Ecto.Changeset.change(notify_after: site.notices_held_until)
+          |> repo().update!()
+        else
+          notice = notice |> Ecto.Changeset.change(notify_after: nil) |> repo().update!()
+          decide(%{notice | delivery: "pending"}, site, :opened_late, now)
+        end
+      end
+    end)
+  rescue
+    e ->
+      Logger.warning(
+        "[PhoenixKitConsole] the notices sweep of a notice failed: #{inspect(e.__struct__)}"
+      )
+
       :ok
   end
 
@@ -602,13 +661,18 @@ defmodule PhoenixKitConsole.Notices do
   def open_attention([]), do: []
 
   def open_attention(site_uuids) do
-    from(n in Notice,
-      where: n.site_uuid in ^site_uuids and n.state == "open",
-      where: n.level in ["warning", "critical"]
+    repo().all(
+      from(n in Notice,
+        where: n.site_uuid in ^site_uuids and n.state == "open",
+        where: n.level in ["warning", "critical"],
+        order_by: [
+          desc: fragment("CASE ? WHEN 'critical' THEN 2 ELSE 1 END", n.level),
+          desc: n.last_at,
+          desc: n.uuid
+        ],
+        limit: 20
+      )
     )
-    |> repo().all()
-    |> sort_open()
-    |> Enum.take(20)
   end
 
   @doc "Open notices per site, for `site_uuids` (`%{site_uuid => {count, highest level}}`)."
@@ -635,19 +699,36 @@ defmodule PhoenixKitConsole.Notices do
   @doc "The events of an incident, oldest first."
   @spec events(Notice.t()) :: [NoticeEvent.t()]
   def events(%Notice{uuid: uuid}),
-    do: repo().all(from(e in NoticeEvent, where: e.notice_uuid == ^uuid, order_by: e.seq))
+    do:
+      repo().all(
+        from(e in NoticeEvent,
+          where: e.notice_uuid == ^uuid,
+          order_by: [e.received_at, e.seq]
+        )
+      )
 
   @doc "Whether a site has sent notices, or said it can."
   @spec any?(Site.t(), SiteLink.t() | nil) :: boolean()
   def any?(%Site{uuid: uuid}, link) do
-    capable? =
-      case link do
-        %SiteLink{capabilities: %{"notices" => n}} when is_integer(n) and n >= 1 -> true
-        _ -> false
-      end
-
-    capable? or repo().exists?(from(n in Notice, where: n.site_uuid == ^uuid))
+    capable?(link) or repo().exists?(from(n in Notice, where: n.site_uuid == ^uuid))
   end
+
+  @doc "The sites of `site_uuids` that hold notices, in one query (the sidebar)."
+  @spec sites_with_notices([String.t()]) :: MapSet.t()
+  def sites_with_notices([]), do: MapSet.new()
+
+  def sites_with_notices(site_uuids) do
+    from(n in Notice, where: n.site_uuid in ^site_uuids, distinct: true, select: n.site_uuid)
+    |> repo().all()
+    |> MapSet.new()
+  end
+
+  @doc "Whether a site's console link said it takes notices."
+  @spec capable?(SiteLink.t() | nil) :: boolean()
+  def capable?(%SiteLink{capabilities: %{"notices" => n}}) when is_integer(n) and n >= 1,
+    do: true
+
+  def capable?(_link), do: false
 
   @doc "Whether new notices of the site wait because it holds as many as it may store."
   @spec storage_full?(Site.t()) :: boolean()
@@ -739,7 +820,8 @@ defmodule PhoenixKitConsole.Notices do
       Enum.flat_map(changes, fn
         {:mode, mode} when mode in ["allow", "block"] -> [notices_mode: mode]
         {:min_level, level} when level in @levels -> [notices_min_level: level]
-        {:release, true} -> [notices_held_until: nil]
+        # Ended now, not cleared: what was told before it doesn't hold the site again.
+        {:release, true} -> [notices_held_until: now()]
         _ -> [:invalid]
       end)
 
@@ -761,7 +843,7 @@ defmodule PhoenixKitConsole.Notices do
 
   # ── text for notifications ─────────────────────────────────────────────
 
-  @url ~r<\S*://\S*|\bwww\.\S*|\bmailto:\S*|\S+@\S+\.\S+|\b[\w\-]+([.．。][\w\-]+)+/\S*|\b\d{1,3}(\.\d{1,3}){3}\b|\b[\w\-]+([.．。][\w\-]+)*[.．。][a-z]{2,}\b>iu
+  @url ~r<\S*://\S*|\bwww\.\S*|\bmailto:\S*|\S+@\S+\.\S+|\b[\w\-]+([.．。｡][\w\-]+)+/\S*|\b\d{1,3}(\.\d{1,3}){3}\b|\btel:\S*|\b[\w\-]+([.．。｡][\w\-]+)*[.．。｡]\p{L}{2,}\b>iu
 
   @doc """
   A site's text as a notification carries it: one line, every URL-, address- or

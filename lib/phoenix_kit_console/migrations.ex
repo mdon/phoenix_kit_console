@@ -560,7 +560,7 @@ defmodule PhoenixKitConsole.Migrations do
   # V11: notices a site sends (`PhoenixKitConsole.Notices`): incidents and every event
   # applied to them, the owners' controls on sites, and a kind on mutes (a person mutes a
   # site's notices and its "stopped checking in" alert separately). The alerts of items
-  # (`notify`) and "not reported" are gone: their rows go, the stale alert's stay.
+  # (`notify`) and "not reported" are gone: their rows are kept, closed as `retired`.
   def up_v11_statements(prefix) do
     Helpers.validate_prefix!(prefix)
     p = prefix <> "."
@@ -627,7 +627,8 @@ defmodule PhoenixKitConsole.Migrations do
       "ALTER TABLE #{p}phoenix_kit_console_alert_mutes ADD COLUMN IF NOT EXISTS kind varchar(10) NOT NULL DEFAULT 'alerts'",
       "DROP INDEX IF EXISTS #{p}phoenix_kit_console_alert_mutes_index",
       "CREATE UNIQUE INDEX IF NOT EXISTS phoenix_kit_console_alert_mutes_kind_index ON #{p}phoenix_kit_console_alert_mutes (site_uuid, user_uuid, kind)",
-      "DELETE FROM #{p}phoenix_kit_console_alerts WHERE alert_key <> 'console.stale'",
+      # Item alerts are gone: their rows are kept, closed (nothing reads them again).
+      "UPDATE #{p}phoenix_kit_console_alerts SET state = 'closed', close_reason = 'retired', closed_at = COALESCE(closed_at, now()), pending_notice_after = NULL WHERE alert_key <> 'console.stale' AND state <> 'closed'",
       retire_function(prefix, true, true, true)
     ]
   end

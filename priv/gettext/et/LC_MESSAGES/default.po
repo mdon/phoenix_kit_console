@@ -76,7 +76,7 @@ msgstr "%{person} liitus saidi %{sites} meeskonnaga."
 msgid "A %{kind} item this console can't show yet."
 msgstr "Kirje tüübiga %{kind}, mida see konsool veel näidata ei oska."
 
-#: lib/phoenix_kit_console/web/site_live.ex:856
+#: lib/phoenix_kit_console/web/site_live.ex:862
 #, elixir-autogen, elixir-format
 msgid "A plain view of what the site sends. Install the %{module} module on this console for its full report, with periods to choose and proper charts. It doesn't need to be switched on here."
 msgstr "Lihtne vaade sellest, mida sait saadab. Täieliku aruande jaoks, perioodi valiku ja korralike graafikutega, paigalda sellesse konsooli moodul %{module}. Seda ei pea siin sisse lülitama."
@@ -91,12 +91,12 @@ msgstr "Eraldi saitide rühm oma meeskonnaga, näiteks ühe kliendi jaoks."
 msgid "A site is linked from its own admin: it keeps its own key and decides what it shares. It takes a minute."
 msgstr "Sait seotakse tema enda haldusliidesest: ta hoiab oma võtit ise ja otsustab, mida jagab. See võtab minuti."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1506
+#: lib/phoenix_kit_console/web/site_live.ex:1512
 #, elixir-autogen, elixir-format
 msgid "Accept it if you know why the site came back with an older state."
 msgstr "Aktsepteeri see, kui tead, miks sait vanema seisuga tagasi tuli."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1510
+#: lib/phoenix_kit_console/web/site_live.ex:1516
 #, elixir-autogen, elixir-format
 msgid "Accept this installation"
 msgstr "Aktsepteeri see paigaldus"
@@ -142,7 +142,7 @@ msgid "Adding…"
 msgstr "Lisamine…"
 
 #: lib/phoenix_kit_console/web/link_live.ex:263
-#: lib/phoenix_kit_console/web/site_live.ex:1470
+#: lib/phoenix_kit_console/web/site_live.ex:1476
 #, elixir-autogen, elixir-format
 msgid "Address"
 msgstr "Aadress"
@@ -152,12 +152,12 @@ msgstr "Aadress"
 msgid "Approve"
 msgstr "Kinnita"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1373
+#: lib/phoenix_kit_console/web/site_live.ex:1379
 #, elixir-autogen, elixir-format
 msgid "Asking the site for its report…"
 msgstr "Küsime saidilt aruannet…"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1363
+#: lib/phoenix_kit_console/web/site_live.ex:1369
 #, elixir-autogen, elixir-format
 msgid "Asking the site…"
 msgstr "Küsime saidilt…"
@@ -231,7 +231,7 @@ msgstr "Kogumine ebaõnnestus"
 msgid "Deny"
 msgstr "Keeldu"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1466
+#: lib/phoenix_kit_console/web/site_live.ex:1472
 #, elixir-autogen, elixir-format
 msgid "Details"
 msgstr "Üksikasjad"
@@ -298,12 +298,12 @@ msgstr "Seo sait"
 msgid "Link your PhoenixKit sites to see them in one place: whether they are up, their versions, and what each one chooses to share."
 msgstr "Seo oma PhoenixKiti saidid, et näha neid ühes kohas: kas nad töötavad, nende versioonid ja see, mida iga sait otsustab jagada."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1476
+#: lib/phoenix_kit_console/web/site_live.ex:1482
 #, elixir-autogen, elixir-format
 msgid "Linked"
 msgstr "Seotud"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1296
+#: lib/phoenix_kit_console/web/site_live.ex:1302
 #, elixir-autogen, elixir-format
 msgid "Live"
 msgstr "Reaalajas"
@@ -318,7 +318,7 @@ msgstr "Migratsioonid"
 msgid "Modules: %{on} on, %{off} off"
 msgstr "Moodulid: sees %{on}, väljas %{off}"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1468
+#: lib/phoenix_kit_console/web/site_live.ex:1474
 #, elixir-autogen, elixir-format
 msgid "Name"
 msgstr "Nimi"
@@ -344,12 +344,12 @@ msgstr "Uus organisatsioon…"
 msgid "No account here has that email address."
 msgstr "Ühelgi siinsel kontol pole sellist e-posti aadressi."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1283
+#: lib/phoenix_kit_console/web/site_live.ex:1289
 #, elixir-autogen, elixir-format
 msgid "No check-in has arrived for a while (they come about every %{n} seconds)."
 msgstr "Sait pole mõnda aega ühendust võtnud (tavaliselt võtab umbes iga %{n} s järel)."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1336
+#: lib/phoenix_kit_console/web/site_live.ex:1342
 #: lib/phoenix_kit_console/web/sites_live.ex:300
 #, elixir-autogen, elixir-format
 msgid "No check-in yet"
@@ -366,7 +366,7 @@ msgid "No sites yet"
 msgstr "Saite veel pole"
 
 #: lib/phoenix_kit_console/web/components.ex:33
-#: lib/phoenix_kit_console/web/site_live.ex:1299
+#: lib/phoenix_kit_console/web/site_live.ex:1305
 #, elixir-autogen, elixir-format
 msgid "Not checking in"
 msgstr "Ei võta ühendust"
@@ -381,7 +381,7 @@ msgstr "Mitte midagi"
 msgid "Nothing in this period"
 msgstr "Selles perioodis pole midagi"
 
-#: lib/phoenix_kit_console/web/site_live.ex:928
+#: lib/phoenix_kit_console/web/site_live.ex:934
 #, elixir-autogen, elixir-format
 msgid "Nothing shared yet"
 msgstr "Midagi pole veel jagatud"
@@ -403,12 +403,12 @@ msgid "OK"
 msgstr "Korras"
 
 #: lib/phoenix_kit_console/web/components.ex:32
-#: lib/phoenix_kit_console/web/site_live.ex:1298
+#: lib/phoenix_kit_console/web/site_live.ex:1304
 #, elixir-autogen, elixir-format
 msgid "Online"
 msgstr "Võrgus"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1297
+#: lib/phoenix_kit_console/web/site_live.ex:1303
 #, elixir-autogen, elixir-format
 msgid "Online, connecting live…"
 msgstr "Võrgus, loome reaalajas ühendust…"
@@ -428,16 +428,16 @@ msgstr "Meeskonda saab muuta ainult omanik."
 msgid "Only an owner can revoke a site."
 msgstr "Saidi seost saab tühistada ainult omanik."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:250
+#: lib/phoenix_kit_console/web/notices_tab.ex:251
 #: lib/phoenix_kit_console/web/sites_live.ex:330
 #: lib/phoenix_kit_console/web/sites_live.ex:336
 #, elixir-autogen, elixir-format
 msgid "Open"
 msgstr "Ava"
 
-#: lib/phoenix_kit_console/alert_notify_worker.ex:284
-#: lib/phoenix_kit_console/alert_notify_worker.ex:340
-#: lib/phoenix_kit_console/notice_notify_worker.ex:262
+#: lib/phoenix_kit_console/alert_notify_worker.ex:292
+#: lib/phoenix_kit_console/alert_notify_worker.ex:348
+#: lib/phoenix_kit_console/notice_notify_worker.ex:276
 #: lib/phoenix_kit_console/team_notices.ex:364
 #, elixir-autogen, elixir-format
 msgid "Open the console"
@@ -505,23 +505,23 @@ msgstr "Kas eemaldada meeskonnast?"
 msgid "Removed from the team."
 msgstr "Meeskonnast eemaldatud."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1360
+#: lib/phoenix_kit_console/web/site_live.ex:1366
 #, elixir-autogen, elixir-format
 msgid "Report from"
 msgstr "Aruande seis:"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1501
+#: lib/phoenix_kit_console/web/site_live.ex:1507
 #, elixir-autogen, elixir-format
 msgid "Restored installation"
 msgstr "Taastatud paigaldus"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1536
-#: lib/phoenix_kit_console/web/site_live.ex:1540
+#: lib/phoenix_kit_console/web/site_live.ex:1542
+#: lib/phoenix_kit_console/web/site_live.ex:1546
 #, elixir-autogen, elixir-format
 msgid "Revoke link"
 msgstr "Tühista seos"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1517
+#: lib/phoenix_kit_console/web/site_live.ex:1523
 #, elixir-autogen, elixir-format
 msgid "Revoke the link"
 msgstr "Tühista seos"
@@ -570,7 +570,7 @@ msgid "Sign-up open"
 msgstr "Registreerumine avatud"
 
 #: lib/phoenix_kit_console/web/link_live.ex:265
-#: lib/phoenix_kit_console/web/site_live.ex:1478
+#: lib/phoenix_kit_console/web/site_live.ex:1484
 #, elixir-autogen, elixir-format
 msgid "Site key"
 msgstr "Saidi võti"
@@ -580,7 +580,7 @@ msgstr "Saidi võti"
 msgid "Someone"
 msgstr "Keegi"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1472
+#: lib/phoenix_kit_console/web/site_live.ex:1478
 #: lib/phoenix_kit_console/web/sites_live.ex:319
 #, elixir-autogen, elixir-format
 msgid "Status"
@@ -624,7 +624,7 @@ msgstr "See ei ole e-posti aadress."
 msgid "That site isn't in your console."
 msgstr "Seda saiti sinu konsoolis pole."
 
-#: lib/phoenix_kit_console/web/site_live.ex:920
+#: lib/phoenix_kit_console/web/site_live.ex:926
 #, elixir-autogen, elixir-format
 msgid "The console can't start live view for this site itself: its address isn't https, or wake-up calls get no answer (a firewall, a private network, a password in front of it, or the site is paused). It still goes live at its next check-in, within a few minutes. To make it instant, the site's admin can turn on \"Always stay connected\" in its Settings → Console."
 msgstr "Konsool ei saa selle saidi reaalajavaadet ise käivitada: saidi aadress ei ole https või äratuskutsed jäävad vastuseta (tulemüür, privaatvõrk, saidi ees olev parool või sait on peatatud). Reaalajavaade käivitub siiski saidi järgmisel ühendusevõtul, mõne minuti jooksul. Et see toimuks kohe, saab saidi administraator lülitada sisse valiku „Püsi alati ühenduses“ saidi lehel Seaded → Konsool."
@@ -644,12 +644,12 @@ msgstr "Inimesed, kes seda saiti näevad, ja see, mida igaüks neist teha tohib.
 msgid "The people who see your %{count} sites. The same team sees all of them."
 msgstr "Inimesed, kes näevad sinu saite (%{count}). Sama meeskond näeb neid kõiki."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1269
+#: lib/phoenix_kit_console/web/site_live.ex:1275
 #, elixir-autogen, elixir-format
 msgid "The site checks in about every %{n} seconds. Live updates start once it opens a direct connection: within seconds if the console can reach it, otherwise at its next check-in."
 msgstr "Sait võtab ühendust umbes iga %{n} s järel. Reaalajas uuendused algavad, kui sait avab otseühenduse: mõne sekundiga, kui konsool saidini jõuab, muidu järgmisel ühendusevõtul."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1276
+#: lib/phoenix_kit_console/web/site_live.ex:1282
 #, elixir-autogen, elixir-format
 msgid "The site checks in with the console about every %{n} seconds; the figures here update then."
 msgstr "Sait võtab konsooliga ühendust umbes iga %{n} s järel; siinsed näitajad uuenevad siis."
@@ -659,32 +659,32 @@ msgstr "Sait võtab konsooliga ühendust umbes iga %{n} s järel; siinsed näita
 msgid "The site couldn't collect this:"
 msgstr "Sait ei suutnud seda koguda:"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1396
+#: lib/phoenix_kit_console/web/site_live.ex:1402
 #, elixir-autogen, elixir-format
 msgid "The site couldn't make the report."
 msgstr "Sait ei suutnud aruannet koostada."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1385
+#: lib/phoenix_kit_console/web/site_live.ex:1391
 #, elixir-autogen, elixir-format
 msgid "The site didn't answer in time."
 msgstr "Sait ei vastanud õigeks ajaks."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1393
+#: lib/phoenix_kit_console/web/site_live.ex:1399
 #, elixir-autogen, elixir-format
 msgid "The site doesn't share this report now."
 msgstr "Sait seda aruannet praegu ei jaga."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1394
+#: lib/phoenix_kit_console/web/site_live.ex:1400
 #, elixir-autogen, elixir-format
 msgid "The site is busy with other questions."
 msgstr "Sait on hõivatud teiste päringutega."
 
-#: lib/phoenix_kit_console/web/site_live.ex:930
+#: lib/phoenix_kit_console/web/site_live.ex:936
 #, elixir-autogen, elixir-format
 msgid "The site only sends a heartbeat until its admin switches items on, in the site's Settings → Console."
 msgstr "Sait saadab ainult elumärki, kuni tema administraator lülitab jagatavad andmed sisse saidi lehel Seaded → Konsool."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1391
+#: lib/phoenix_kit_console/web/site_live.ex:1397
 #, elixir-autogen, elixir-format
 msgid "The site sent a report this console can't read (a different version)."
 msgstr "Sait saatis aruande, mida see konsool lugeda ei oska (teine versioon)."
@@ -699,7 +699,7 @@ msgstr "Sait saatis vigase võtme."
 msgid "The site shows the same key fingerprint on its Console settings page. Approve only a site you run."
 msgstr "Sait näitab sama võtme sõrmejälge oma konsooliseadete lehel. Kinnita ainult sait, mida sa ise haldad."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1523
+#: lib/phoenix_kit_console/web/site_live.ex:1529
 #, elixir-autogen, elixir-format
 msgid "The site stops reporting to this console and the console forgets what it shared. Its admin can link it again later."
 msgstr "Sait lõpetab sellele konsoolile andmete saatmise ja konsool unustab, mida sait jagas. Saidi administraator saab ta hiljem uuesti siduda."
@@ -709,7 +709,7 @@ msgstr "Sait lõpetab sellele konsoolile andmete saatmise ja konsool unustab, mi
 msgid "The site's address is not https. Only https sites can be linked."
 msgstr "Saidi aadress ei ole https. Siduda saab ainult https-saite."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1395
+#: lib/phoenix_kit_console/web/site_live.ex:1401
 #, elixir-autogen, elixir-format
 msgid "The site's answer was too large."
 msgstr "Saidi vastus oli liiga suur."
@@ -719,12 +719,12 @@ msgstr "Saidi vastus oli liiga suur."
 msgid "The site's link is revoked. It stops reporting."
 msgstr "Saidi seos on tühistatud. Sait lõpetab andmete saatmise."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1388
+#: lib/phoenix_kit_console/web/site_live.ex:1394
 #, elixir-autogen, elixir-format
 msgid "The site's link isn't active."
 msgstr "Saidi seos ei ole aktiivne."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1493
+#: lib/phoenix_kit_console/web/site_live.ex:1499
 #, elixir-autogen, elixir-format
 msgid "The site's name and what it shares are set on the site itself, in its Settings → Console."
 msgstr "Saidi nimi ja see, mida ta jagab, määratakse saidil endal, lehel Seaded → Konsool."
@@ -759,7 +759,7 @@ msgstr "See sidumistaotlus on puudulik või vigane."
 msgid "This site asks to report to this console. It will send a heartbeat (that it is up, its address and its PhoenixKit version) and only what its admin switches on there."
 msgstr "See sait soovib sellele konsoolile andmeid saata. Ta saadab elumärgi (et ta töötab, oma aadressi ja PhoenixKiti versiooni) ning ainult selle, mille tema administraator seal sisse lülitab."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1447
+#: lib/phoenix_kit_console/web/site_live.ex:1453
 #, elixir-autogen, elixir-format
 msgid "This site came back with an older state, as after a restore from backup (or a copy of a server that is gone). If you know why, accept the installation in Settings and it counts again."
 msgstr "See sait tuli tagasi vanema seisuga, nagu pärast varukoopiast taastamist (või kadunud serveri koopiana). Kui tead, miks, aktsepteeri paigaldus seadetes ja see läheb jälle arvesse."
@@ -769,7 +769,7 @@ msgstr "See sait tuli tagasi vanema seisuga, nagu pärast varukoopiast taastamis
 msgid "Total"
 msgstr "Kokku"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1367
+#: lib/phoenix_kit_console/web/site_live.ex:1373
 #, elixir-autogen, elixir-format
 msgid "Try again"
 msgstr "Proovi uuesti"
@@ -828,17 +828,17 @@ msgstr "Külasta saiti"
 msgid "Waiting for first check-in"
 msgstr "Ootab esimest ühendusevõttu"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1387
+#: lib/phoenix_kit_console/web/site_live.ex:1393
 #, elixir-autogen, elixir-format
 msgid "Waiting for the site to connect."
 msgstr "Ootame saidi ühendust."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1377
+#: lib/phoenix_kit_console/web/site_live.ex:1383
 #, elixir-autogen, elixir-format
 msgid "Waiting for the site to connect. It does at its next check-in, within a few minutes, and the report appears then."
 msgstr "Ootame saidi ühendust. Sait ühendub järgmisel ühendusevõtul, mõne minuti jooksul, ja siis ilmub ka aruanne."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1381
+#: lib/phoenix_kit_console/web/site_live.ex:1387
 #, elixir-autogen, elixir-format
 msgid "Waiting for the site to connect…"
 msgstr "Ootame saidi ühendust…"
@@ -850,7 +850,7 @@ msgstr "Ootame saidi ühendust…"
 msgid "Warning"
 msgstr "Hoiatus"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1263
+#: lib/phoenix_kit_console/web/site_live.ex:1269
 #, elixir-autogen, elixir-format
 msgid "While someone has this site open here, it keeps a direct connection to the console and sends changes within a few seconds. The connection closes a couple of minutes after the last viewer leaves."
 msgstr "Kuni kellelgi on see sait siin avatud, hoiab sait konsooliga otseühendust ja saadab muudatused mõne sekundi jooksul. Ühendus suletakse paar minutit pärast viimase vaataja lahkumist."
@@ -876,7 +876,7 @@ msgstr "konsooli organisatsioon"
 msgid "business"
 msgstr "äri"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1310
+#: lib/phoenix_kit_console/web/site_live.ex:1316
 #, elixir-autogen, elixir-format
 msgid "changes arrive within a few seconds"
 msgstr "muudatused jõuavad kohale mõne sekundiga"
@@ -886,9 +886,9 @@ msgstr "muudatused jõuavad kohale mõne sekundiga"
 msgid "just now"
 msgstr "just praegu"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1323
 #: lib/phoenix_kit_console/web/site_live.ex:1329
-#: lib/phoenix_kit_console/web/site_live.ex:1339
+#: lib/phoenix_kit_console/web/site_live.ex:1335
+#: lib/phoenix_kit_console/web/site_live.ex:1345
 #, elixir-autogen, elixir-format
 msgid "last check-in"
 msgstr "viimane ühendusevõtt"
@@ -903,17 +903,17 @@ msgstr "nimi@example.com"
 msgid "no"
 msgstr "ei"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1316
+#: lib/phoenix_kit_console/web/site_live.ex:1322
 #, elixir-autogen, elixir-format
 msgid "showing the last check-in,"
 msgstr "näitame viimast ühendusevõttu,"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1330
+#: lib/phoenix_kit_console/web/site_live.ex:1336
 #, elixir-autogen, elixir-format
 msgid "the site may be down, or unable to reach the console"
 msgstr "sait võib olla maas või ei pääse konsoolini"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1322
+#: lib/phoenix_kit_console/web/site_live.ex:1328
 #, elixir-autogen, elixir-format
 msgid "updates about every %{n} s"
 msgstr "uueneb umbes iga %{n} s järel"
@@ -943,22 +943,22 @@ msgstr "Jagatud"
 msgid "The console needs a working encryption key to link a site."
 msgstr "Saidi ühendamiseks vajab konsool toimivat krüpteerimisvõtit."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1203
+#: lib/phoenix_kit_console/web/site_live.ex:1209
 #, elixir-autogen, elixir-format
 msgid "24 h"
 msgstr "24 h"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1205
+#: lib/phoenix_kit_console/web/site_live.ex:1211
 #, elixir-autogen, elixir-format
 msgid "30 days"
 msgstr "30 päeva"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1204
+#: lib/phoenix_kit_console/web/site_live.ex:1210
 #, elixir-autogen, elixir-format
 msgid "7 days"
 msgstr "7 päeva"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1178
+#: lib/phoenix_kit_console/web/site_live.ex:1184
 #, elixir-autogen, elixir-format
 msgid "Close"
 msgstr "Sulge"
@@ -974,17 +974,17 @@ msgstr "Ajalugu"
 msgid "Last 24 hours"
 msgstr "Viimased 24 tundi"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1183
+#: lib/phoenix_kit_console/web/site_live.ex:1189
 #, elixir-autogen, elixir-format
 msgid "No history for this period yet: the console keeps a number from the site's check-ins once it changes."
 msgstr "Selle perioodi kohta pole veel ajalugu: konsool salvestab arvu saidi sisseregistreerimistest, kui see muutub."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1141
+#: lib/phoenix_kit_console/web/site_live.ex:1147
 #, elixir-autogen, elixir-format
 msgid "The console refused the site's list of shared items (too many, or not well formed), so nothing it shares is updated. Its admin can switch some items off in the site's Settings → Console."
 msgstr "Konsool lükkas saidi jagatavate üksuste loendi tagasi (liiga palju või vigane), seega ei uuendata midagi, mida sait jagab. Saidi administraator saab mõned üksused välja lülitada saidi lehel Seaded → Konsool."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1206
+#: lib/phoenix_kit_console/web/site_live.ex:1212
 #, elixir-autogen, elixir-format
 msgid "Year"
 msgstr "Aasta"
@@ -1024,7 +1024,7 @@ msgstr "Loon…"
 msgid "Everything: the team, and linking and revoking sites."
 msgstr "Kõik: meeskond ning saitide sidumine ja seose tühistamine."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1534
+#: lib/phoenix_kit_console/web/site_live.ex:1540
 #, elixir-autogen, elixir-format
 msgid "It stops reporting until its admin links it again."
 msgstr "Sait lõpetab aruandmise, kuni selle admin ta uuesti seob."
@@ -1042,7 +1042,7 @@ msgstr "Uus organisatsioon"
 msgid "No sites in this organisation yet. Choose it when you approve a site."
 msgstr "Selles organisatsioonis pole veel saite. Vali see saidi kinnitamisel."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1535
+#: lib/phoenix_kit_console/web/site_live.ex:1541
 #, elixir-autogen, elixir-format
 msgid "Revoke this site's link?"
 msgstr "Tühistada selle saidi seos?"
@@ -1087,7 +1087,7 @@ msgstr "Saidi sidumiseks alusta sellest saidist: ava selle adminis Seaded → Ko
 msgid "Unlinked %{date}"
 msgstr "Seos eemaldatud %{date}"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1415
+#: lib/phoenix_kit_console/web/site_live.ex:1421
 #, elixir-autogen, elixir-format
 msgid "Unlinked since %{date}: its link was revoked here, or the site removed it. It no longer reports, and what it shared is gone. Its admin can link it again from the site's Settings → Console."
 msgstr "Seos eemaldatud alates %{date}: see tühistati siin või eemaldas sait selle ise. Sait ei anna enam aru ja see, mida ta jagas, on kustutatud. Selle admin saab saidi uuesti siduda saidi menüüst Seaded → Konsool."
@@ -1128,8 +1128,8 @@ msgstr "%{org} on kustutatud."
 msgid "A site was approved into this organisation in the last hour. It can be deleted an hour after the last approval."
 msgstr "Sellesse organisatsiooni kinnitati viimase tunni jooksul sait. Selle saab kustutada tund pärast viimast kinnitust."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:243
-#: lib/phoenix_kit_console/web/site_live.ex:1429
+#: lib/phoenix_kit_console/web/notices_tab.ex:244
+#: lib/phoenix_kit_console/web/site_live.ex:1435
 #: lib/phoenix_kit_console/web/team_live.ex:683
 #, elixir-autogen, elixir-format
 msgid "Delete"
@@ -1180,7 +1180,7 @@ msgstr "Sa ei näe enam organisatsiooni %{org} saite."
 msgid "Your personal organisation can't be left or deleted."
 msgstr "Isiklikust organisatsioonist ei saa lahkuda ega seda kustutada."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1135
+#: lib/phoenix_kit_console/web/site_live.ex:1141
 #, elixir-autogen, elixir-format
 msgid "The console is waiting for the site's list of shared items, which the site sends with its next check-in. Until then nothing it shares is updated."
 msgstr "Konsool ootab saidi jagatavate üksuste loendit, mille sait saadab järgmise ühendusevõtuga. Seni ei uuendata midagi, mida sait jagab."
@@ -1190,17 +1190,17 @@ msgstr "Konsool ootab saidi jagatavate üksuste loendit, mille sait saadab järg
 msgid "%{org} (you are %{role})"
 msgstr "%{org} (sinu tase: %{role})"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1480
+#: lib/phoenix_kit_console/web/site_live.ex:1486
 #, elixir-autogen, elixir-format
 msgid "Console key"
 msgstr "Konsooli võti"
 
-#: lib/phoenix_kit_console/web/site_live.ex:940
+#: lib/phoenix_kit_console/web/site_live.ex:946
 #, elixir-autogen, elixir-format
 msgid "The site shares nothing from PhoenixKit itself. What it shares is under its module tabs."
 msgstr "Sait ei jaga midagi PhoenixKitist endast. See, mida ta jagab, on tema moodulite vahekaartidel."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1488
+#: lib/phoenix_kit_console/web/site_live.ex:1494
 #, elixir-autogen, elixir-format
 msgid "The site shows both key fingerprints on its Console settings page; they match these."
 msgstr "Sait näitab mõlema võtme sõrmejälge oma konsooliseadete lehel; need kattuvad siinsetega."
@@ -1236,7 +1236,7 @@ msgstr "Nimeta ümber"
 msgid "Saving…"
 msgstr "Salvestamine…"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1147
+#: lib/phoenix_kit_console/web/site_live.ex:1153
 #, elixir-autogen, elixir-format
 msgid "The console couldn't store what the site's last check-in shared. The site sends it again with its next update, which for hourly or daily items can take up to an hour or a day."
 msgstr "Konsool ei saanud salvestada seda, mida sait viimases sisseregistreerimises jagas. Sait saadab selle uuesti järgmise uuendusega, mis tunni- või päevapõhiste üksuste puhul võib võtta kuni tunni või päeva."
@@ -1251,7 +1251,7 @@ msgstr "Organisatsiooni nimi on nüüd %{org}."
 msgid "The organisation needs a name."
 msgstr "Organisatsioonil peab olema nimi."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1124
+#: lib/phoenix_kit_console/web/site_live.ex:1130
 #, elixir-autogen, elixir-format
 msgid "The site's last check-in sent more than this console stores at once: %{count} item was left for later. The site sends it again with its next update, which for an hourly or daily item can take up to an hour or a day."
 msgid_plural "The site's last check-in sent more than this console stores at once: %{count} items were left for later. The site sends them again with their next update, which for hourly or daily items can take up to an hour or a day."
@@ -1263,7 +1263,7 @@ msgstr[1] "Saidi viimane sisseregistreerimine saatis rohkem, kui see konsool kor
 msgid "This organisation already has %{count} open invitations. Cancel some before inviting more."
 msgstr "Sellel organisatsioonil on juba %{count} avatud kutset. Tühista mõni, enne kui kutsud juurde."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1439
+#: lib/phoenix_kit_console/web/site_live.ex:1445
 #, elixir-autogen, elixir-format
 msgid "Two installations of this site checked in with the same link: its database was probably copied to another server (staging made from production). Nothing from it counts until you decide. First find the other installation and stop it, or switch its console link off, so it can't link again. Then revoke the link in Settings and link the copy you keep again. Revoking removes what this console kept for the site: its snapshots and history."
 msgstr "Selle saidi kaks paigaldust registreerusid sama lingiga: selle andmebaas kopeeriti tõenäoliselt teisele serverile (tootmisest tehtud testkeskkond). Sellest ei arvestata midagi, kuni sa otsustad. Leia esmalt teine paigaldus ja peata see või lülita selle konsoolilink välja, et see ei saaks uuesti linkida. Seejärel tühista link seadetes ja lingi alles jäetav koopia uuesti. Tühistamine eemaldab selle, mida konsool saidi kohta hoidis: hetkeseisud ja ajaloo."
@@ -1329,12 +1329,12 @@ msgstr "Keeldu"
 msgid "Delete an item a site stopped sending once it is this old"
 msgstr "Kustuta kirje, mille saatmise sait lõpetas, kui see on nii vana"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1433
+#: lib/phoenix_kit_console/web/site_live.ex:1439
 #, elixir-autogen, elixir-format
 msgid "Delete what this site shared"
 msgstr "Kustuta see, mida see sait jagas"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1428
+#: lib/phoenix_kit_console/web/site_live.ex:1434
 #, elixir-autogen, elixir-format
 msgid "Delete what this site shared?"
 msgstr "Kas kustutada see, mida see sait jagas?"
@@ -1364,7 +1364,7 @@ msgstr "Kutsest keelduti."
 msgid "Invited %{email}. They join when they accept it in the console, with that email address confirmed."
 msgstr "%{email} on kutsutud. Ta liitub, kui nõustub kutsega konsoolis kinnitatud e-posti aadressiga."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1427
+#: lib/phoenix_kit_console/web/site_live.ex:1433
 #, elixir-autogen, elixir-format
 msgid "Its snapshots and history are deleted for good."
 msgstr "Selle hetktõmmised ja ajalugu kustutatakse jäädavalt."
@@ -1420,7 +1420,7 @@ msgstr "Seaded salvestatud."
 msgid "That invitation is no longer open."
 msgstr "See kutse ei ole enam avatud."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1409
+#: lib/phoenix_kit_console/web/site_live.ex:1415
 #, elixir-autogen, elixir-format
 msgid "Unlinked since %{date}: its link was revoked here, or the site removed it. It no longer reports. What it shared is kept until an owner deletes it. Its admin can link it again from the site's Settings → Console."
 msgstr "Seos eemaldatud alates %{date}: see tühistati siin või eemaldas sait selle ise. Sait ei anna enam aru. See, mida ta jagas, jääb alles, kuni omanik selle kustutab. Selle admin saab saidi uuesti siduda saidi menüüst Seaded → Konsool."
@@ -1465,7 +1465,7 @@ msgstr "Saidi andmete käsitsi kustutamine on saidi lehel."
 msgid "Group changes into 5-minute points"
 msgstr "Rühmita muutused 5-minutilisteks punktideks"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1484
+#: lib/phoenix_kit_console/web/site_live.ex:1490
 #, elixir-autogen, elixir-format
 msgid "History points"
 msgstr "Ajaloo punkte"
@@ -1502,7 +1502,7 @@ msgstr "%{site} teeb jälle check-in'e."
 msgid "%{site} stopped checking in (last seen %{when})."
 msgstr "%{site} lõpetas check-in'id (viimati nähtud %{when})."
 
-#: lib/phoenix_kit_console/alert_notify_worker.ex:336
+#: lib/phoenix_kit_console/alert_notify_worker.ex:344
 #, elixir-autogen, elixir-format
 msgid "A test alert for %{site}: alerts reach you here."
 msgstr "Testhoiatus saidile %{site}: hoiatused jõuavad sinuni siia."
@@ -1512,7 +1512,7 @@ msgstr "Testhoiatus saidile %{site}: hoiatused jõuavad sinuni siia."
 msgid "A test alert was sent less than 10 minutes ago."
 msgstr "Testhoiatus saadeti vähem kui 10 minutit tagasi."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1030
+#: lib/phoenix_kit_console/web/site_live.ex:1036
 #, elixir-autogen, elixir-format
 msgid "Alerts"
 msgstr "Hoiatused"
@@ -1528,12 +1528,12 @@ msgstr "Selle saidi hoiatused on kõigi jaoks väljas."
 msgid "Alerts for this site are on."
 msgstr "Selle saidi hoiatused on sees."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1041
+#: lib/phoenix_kit_console/web/site_live.ex:1047
 #, elixir-autogen, elixir-format
 msgid "An owner switched this site's alerts off: nobody is told."
 msgstr "Omanik lülitas selle saidi hoiatused välja: kellelegi ei teatata."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1065
+#: lib/phoenix_kit_console/web/site_live.ex:1071
 #, elixir-autogen, elixir-format
 msgid "As a viewer you don't receive this site's alerts."
 msgstr "Vaatajana ei saa sa selle saidi hoiatusi."
@@ -1548,8 +1548,8 @@ msgstr "Oma"
 msgid "Last collected %{at}"
 msgstr "Viimati kogutud %{at}"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:292
-#: lib/phoenix_kit_console/web/site_live.ex:1056
+#: lib/phoenix_kit_console/web/notices_tab.ex:293
+#: lib/phoenix_kit_console/web/site_live.ex:1062
 #, elixir-autogen, elixir-format
 msgid "Notification settings"
 msgstr "Teavituste seaded"
@@ -1566,18 +1566,18 @@ msgstr "Hoiatusi saab sisse ja välja lülitada ainult omanik."
 msgid "Only owners and operators receive alerts."
 msgstr "Hoiatusi saavad ainult omanikud ja operaatorid."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1085
+#: lib/phoenix_kit_console/web/site_live.ex:1091
 #, elixir-autogen, elixir-format
 msgid "Send test alert"
 msgstr "Saada testhoiatus"
 
-#: lib/phoenix_kit_console/web/site_live.ex:994
+#: lib/phoenix_kit_console/web/site_live.ex:1000
 #, elixir-autogen, elixir-format
 msgid "Show"
 msgstr "Näita"
 
-#: lib/phoenix_kit_console/alert_notify_worker.ex:281
-#: lib/phoenix_kit_console/alert_notify_worker.ex:337
+#: lib/phoenix_kit_console/alert_notify_worker.ex:289
+#: lib/phoenix_kit_console/alert_notify_worker.ex:345
 #, elixir-autogen, elixir-format
 msgid "Site alert"
 msgstr "Saidi hoiatus"
@@ -1587,22 +1587,22 @@ msgstr "Saidi hoiatus"
 msgid "Site alerts"
 msgstr "Saidi hoiatused"
 
-#: lib/phoenix_kit_console/web/site_live.ex:984
+#: lib/phoenix_kit_console/web/site_live.ex:990
 #, elixir-autogen, elixir-format
 msgid "Site stopped checking in"
 msgstr "Sait lõpetas check-in'id"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1010
+#: lib/phoenix_kit_console/web/site_live.ex:1016
 #, elixir-autogen, elixir-format
 msgid "Site stopped checking in. Last seen"
 msgstr "Sait lõpetas check-in'id. Viimati nähtud"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1095
+#: lib/phoenix_kit_console/web/site_live.ex:1101
 #, elixir-autogen, elixir-format
 msgid "Switch alerts off for everyone"
 msgstr "Lülita hoiatused kõigi jaoks välja"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1096
+#: lib/phoenix_kit_console/web/site_live.ex:1102
 #, elixir-autogen, elixir-format
 msgid "Switch alerts on"
 msgstr "Lülita hoiatused sisse"
@@ -1622,17 +1622,17 @@ msgstr "Konsool hoiatab, kui see vajab tähelepanu"
 msgid "The sites you follow in PhoenixKit Console"
 msgstr "Saidid, mida jälgid PhoenixKit Console'is"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1012
+#: lib/phoenix_kit_console/web/site_live.ex:1018
 #, elixir-autogen, elixir-format
 msgid "Values below may be out of date."
 msgstr "Allolevad väärtused võivad olla aegunud."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1045
+#: lib/phoenix_kit_console/web/site_live.ex:1051
 #, elixir-autogen, elixir-format
 msgid "You get these alerts:"
 msgstr "Need hoiatused jõuavad sinuni:"
 
-#: lib/phoenix_kit_console/alert_notify_worker.ex:124
+#: lib/phoenix_kit_console/alert_notify_worker.ex:131
 #, elixir-autogen, elixir-format
 msgid "a site"
 msgstr "sait"
@@ -1642,24 +1642,24 @@ msgstr "sait"
 msgid "alerts"
 msgstr "hoiatab"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:278
-#: lib/phoenix_kit_console/web/site_live.ex:1047
+#: lib/phoenix_kit_console/web/notices_tab.ex:279
+#: lib/phoenix_kit_console/web/site_live.ex:1053
 #, elixir-autogen, elixir-format
 msgid "in the console"
 msgstr "konsoolis"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:269
-#: lib/phoenix_kit_console/web/site_live.ex:1032
+#: lib/phoenix_kit_console/web/notices_tab.ex:270
+#: lib/phoenix_kit_console/web/site_live.ex:1038
 #, elixir-autogen, elixir-format
 msgid "muted"
 msgstr "vaigistatud"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1031
+#: lib/phoenix_kit_console/web/site_live.ex:1037
 #, elixir-autogen, elixir-format
 msgid "off"
 msgstr "väljas"
 
-#: lib/phoenix_kit_console/web/site_live.ex:991
+#: lib/phoenix_kit_console/web/site_live.ex:997
 #, elixir-autogen, elixir-format
 msgid "since"
 msgstr "alates"
@@ -1671,17 +1671,17 @@ msgid_plural "%{count} open notices"
 msgstr[0] "%{count} avatud teade"
 msgstr[1] "%{count} avatud teadet"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:158
+#: lib/phoenix_kit_console/notice_notify_worker.ex:172
 #, elixir-autogen, elixir-format
 msgid "%{site} reports resolved: %{title}"
 msgstr "%{site} teatab lahenduse: %{title}"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:163
+#: lib/phoenix_kit_console/notice_notify_worker.ex:177
 #, elixir-autogen, elixir-format
 msgid "%{site} reports: %{title}"
 msgstr "%{site} teatab: %{title}"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:104
+#: lib/phoenix_kit_console/notice_notify_worker.ex:107
 #, elixir-autogen, elixir-format
 msgid "%{site} sent more notices than its limit: for the next hour they are kept on its page and nobody is told."
 msgstr "%{site} saatis rohkem teateid, kui lubatud: järgmise tunni jooksul hoitakse need tema lehel ja kellelegi ei teatata."
@@ -1701,7 +1701,7 @@ msgstr "Sait teatab millestki kriitilisest ja sellest, kui see on möödas"
 msgid "A site reports something for information"
 msgstr "Sait teatab millestki teadmiseks"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:109
+#: lib/phoenix_kit_console/web/notices_tab.ex:110
 #, elixir-autogen, elixir-format
 msgid "A site sends a notice from its own code, once its admin switched notices on in the site's Settings → Console:"
 msgstr "Sait saadab teate oma koodist, kui selle administraator on teated saidi menüüs Seaded → Konsool sisse lülitanud:"
@@ -1711,22 +1711,22 @@ msgstr "Sait saadab teate oma koodist, kui selle administraator on teated saidi 
 msgid "A site stopped checking in, or is back"
 msgstr "Sait lõpetas ühenduse võtmise või on tagasi"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:319
+#: lib/phoenix_kit_console/web/notices_tab.ex:320
 #, elixir-autogen, elixir-format
 msgid "Allowed"
 msgstr "Lubatud"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:71
+#: lib/phoenix_kit_console/web/notices_tab.ex:72
 #, elixir-autogen, elixir-format
 msgid "An owner blocked this site's notices: new ones are refused, and nobody is told."
 msgstr "Omanik blokeeris selle saidi teated: uusi ei võeta vastu ja kellelegi ei teatata."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:272
+#: lib/phoenix_kit_console/web/notices_tab.ex:273
 #, elixir-autogen, elixir-format
 msgid "As a viewer you aren't told about this site's notices."
 msgstr "Vaatajana ei teatata sulle selle saidi teadetest."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:320
+#: lib/phoenix_kit_console/web/notices_tab.ex:321
 #, elixir-autogen, elixir-format
 msgid "Blocked"
 msgstr "Blokeeritud"
@@ -1736,7 +1736,7 @@ msgstr "Blokeeritud"
 msgid "Critical"
 msgstr "Kriitiline"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:153
+#: lib/phoenix_kit_console/notice_notify_worker.ex:167
 #, elixir-autogen, elixir-format
 msgid "Critical site notice"
 msgstr "Kriitiline saidi teade"
@@ -1746,59 +1746,59 @@ msgstr "Kriitiline saidi teade"
 msgid "Critical site notices"
 msgstr "Kriitilised saidi teated"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:136
+#: lib/phoenix_kit_console/web/notices_tab.ex:137
 #, elixir-autogen, elixir-format
 msgid "Delete closed notices"
 msgstr "Kustuta suletud teated"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:132
+#: lib/phoenix_kit_console/web/notices_tab.ex:133
 #, elixir-autogen, elixir-format
 msgid "Delete every resolved and dismissed notice of this site, with its history? This can't be undone."
 msgstr "Kas kustutada selle saidi kõik lahendatud ja kõrvale jäetud teated koos ajalooga? Seda ei saa tagasi võtta."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:239
+#: lib/phoenix_kit_console/web/notices_tab.ex:240
 #, elixir-autogen, elixir-format
 msgid "Delete this notice and its history? This can't be undone."
 msgstr "Kas kustutada see teade koos ajalooga? Seda ei saa tagasi võtta."
 
-#: lib/phoenix_kit_console/web/site_live.ex:717
+#: lib/phoenix_kit_console/web/site_live.ex:723
 #, elixir-autogen, elixir-format
 msgid "Deleted %{count} closed notice."
 msgid_plural "Deleted %{count} closed notices."
 msgstr[0] "Kustutati %{count} suletud teade."
 msgstr[1] "Kustutati %{count} suletud teadet."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:232
+#: lib/phoenix_kit_console/web/notices_tab.ex:233
 #, elixir-autogen, elixir-format
 msgid "Dismiss"
 msgstr "Jäta kõrvale"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:252
+#: lib/phoenix_kit_console/web/notices_tab.ex:253
 #, elixir-autogen, elixir-format
 msgid "Dismissed"
 msgstr "Kõrvale jäetud"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:288
+#: lib/phoenix_kit_console/web/notices_tab.ex:289
 #, elixir-autogen, elixir-format
 msgid "Each level is its own type under Console in your notification settings: turn email or Telegram on for critical notices only, for example."
 msgstr "Iga tase on sinu teavitusseadetes Konsooli all eraldi tüüp: lülita näiteks e-post või Telegram sisse ainult kriitiliste teadete jaoks."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1060
+#: lib/phoenix_kit_console/web/site_live.ex:1066
 #, elixir-autogen, elixir-format
 msgid "Email, Telegram and other channels send this alert only once you turn them on for Console → Site alerts in your notification settings."
 msgstr "E-post, Telegram ja muud kanalid saadavad selle hoiatuse alles siis, kui lülitad need oma teavitusseadetes sisse valikule Konsool → Saidi hoiatused."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:204
+#: lib/phoenix_kit_console/web/notices_tab.ex:205
 #, elixir-autogen, elixir-format
 msgid "First report"
 msgstr "Esimene teade"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:313
+#: lib/phoenix_kit_console/web/notices_tab.ex:314
 #, elixir-autogen, elixir-format
 msgid "For everyone (owners)"
 msgstr "Kõigile (omanikud)"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:186
+#: lib/phoenix_kit_console/web/notices_tab.ex:187
 #, elixir-autogen, elixir-format
 msgid "From %{host}"
 msgstr "Saidilt %{host}"
@@ -1808,27 +1808,27 @@ msgstr "Saidilt %{host}"
 msgid "Info"
 msgstr "Info"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1076
+#: lib/phoenix_kit_console/web/site_live.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Mute this alert"
 msgstr "Vaigista see hoiatus"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:300
+#: lib/phoenix_kit_console/web/notices_tab.ex:301
 #, elixir-autogen, elixir-format
 msgid "Mute this site's notices"
 msgstr "Vaigista selle saidi teated"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:107
+#: lib/phoenix_kit_console/web/notices_tab.ex:108
 #, elixir-autogen, elixir-format
 msgid "No notices yet"
 msgstr "Teateid veel pole"
 
-#: lib/phoenix_kit_console/web/site_live.ex:707
+#: lib/phoenix_kit_console/web/site_live.ex:713
 #, elixir-autogen, elixir-format
 msgid "Notice deleted."
 msgstr "Teade kustutati."
 
-#: lib/phoenix_kit_console/web/site_live.ex:693
+#: lib/phoenix_kit_console/web/site_live.ex:699
 #, elixir-autogen, elixir-format
 msgid "Notice dismissed."
 msgstr "Teade jäeti kõrvale."
@@ -1839,28 +1839,28 @@ msgstr "Teade jäeti kõrvale."
 msgid "Notices"
 msgstr "Teated"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:340
+#: lib/phoenix_kit_console/web/notices_tab.ex:341
 #, elixir-autogen, elixir-format
 msgid "Notices below that level are kept and shown here, but nobody is told. Blocked notices are refused and the site is told so."
 msgstr "Sellest tasemest madalamad teated hoitakse alles ja näidatakse siin, kuid kellelegi ei teatata. Blokeeritud teateid ei võeta vastu ja saidile öeldakse seda."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:316
+#: lib/phoenix_kit_console/web/notices_tab.ex:317
 #, elixir-autogen, elixir-format
 msgid "Notices from this site"
 msgstr "Selle saidi teated"
 
-#: lib/phoenix_kit_console/web/site_live.ex:764
+#: lib/phoenix_kit_console/web/site_live.ex:770
 #, elixir-autogen, elixir-format
 msgid "Only an owner can change this."
 msgstr "Seda saab muuta ainult omanik."
 
-#: lib/phoenix_kit_console/web/site_live.ex:710
-#: lib/phoenix_kit_console/web/site_live.ex:721
+#: lib/phoenix_kit_console/web/site_live.ex:716
+#: lib/phoenix_kit_console/web/site_live.ex:727
 #, elixir-autogen, elixir-format
 msgid "Only an owner can delete notices."
 msgstr "Teateid saab kustutada ainult omanik."
 
-#: lib/phoenix_kit_console/web/site_live.ex:697
+#: lib/phoenix_kit_console/web/site_live.ex:703
 #, elixir-autogen, elixir-format
 msgid "Only owners and operators can dismiss notices."
 msgstr "Teateid saavad kõrvale jätta ainult omanikud ja operaatorid."
@@ -1870,27 +1870,27 @@ msgstr "Teateid saavad kõrvale jätta ainult omanikud ja operaatorid."
 msgid "Open notices"
 msgstr "Avatud teated"
 
-#: lib/phoenix_kit_console/web/site_live.ex:1036
+#: lib/phoenix_kit_console/web/site_live.ex:1042
 #, elixir-autogen, elixir-format
 msgid "Owners and operators are told when the site stops checking in, and when it is back. Viewers aren't. What the site reports itself is on its Notices tab."
 msgstr "Omanikele ja operaatoritele teatatakse, kui sait lõpetab ühenduse võtmise ja kui see on tagasi. Vaatajatele mitte. See, mida sait ise teatab, on tema vahekaardil Teated."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:89
+#: lib/phoenix_kit_console/web/notices_tab.ex:90
 #, elixir-autogen, elixir-format
 msgid "Release now"
 msgstr "Vabasta kohe"
 
-#: lib/phoenix_kit_console/web/site_live.ex:687
+#: lib/phoenix_kit_console/web/site_live.ex:693
 #, elixir-autogen, elixir-format
 msgid "Released: new notices are told again."
 msgstr "Vabastatud: uutest teadetest teatatakse jälle."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:251
+#: lib/phoenix_kit_console/web/notices_tab.ex:252
 #, elixir-autogen, elixir-format
 msgid "Resolved"
 msgstr "Lahendatud"
 
-#: lib/phoenix_kit_console/web/site_live.ex:678
+#: lib/phoenix_kit_console/web/site_live.ex:684
 #, elixir-autogen, elixir-format
 msgid "Saved."
 msgstr "Salvestatud."
@@ -1900,22 +1900,22 @@ msgstr "Salvestatud."
 msgid "Site info notices"
 msgstr "Saidi infoteated"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:155
+#: lib/phoenix_kit_console/notice_notify_worker.ex:169
 #, elixir-autogen, elixir-format
 msgid "Site notice"
 msgstr "Saidi teade"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:152
+#: lib/phoenix_kit_console/notice_notify_worker.ex:166
 #, elixir-autogen, elixir-format
 msgid "Site notice resolved"
 msgstr "Saidi teade lahendatud"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:102
+#: lib/phoenix_kit_console/notice_notify_worker.ex:105
 #, elixir-autogen, elixir-format
 msgid "Site notices held"
 msgstr "Saidi teated peatatud"
 
-#: lib/phoenix_kit_console/notice_notify_worker.ex:154
+#: lib/phoenix_kit_console/notice_notify_worker.ex:168
 #, elixir-autogen, elixir-format
 msgid "Site warning"
 msgstr "Saidi hoiatus"
@@ -1925,17 +1925,17 @@ msgstr "Saidi hoiatus"
 msgid "Site warnings"
 msgstr "Saidi hoiatused"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:325
+#: lib/phoenix_kit_console/web/notices_tab.ex:326
 #, elixir-autogen, elixir-format
 msgid "Tell people from"
 msgstr "Teata alates"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:96
+#: lib/phoenix_kit_console/web/notices_tab.ex:97
 #, elixir-autogen, elixir-format
 msgid "This site holds as many notices as the console keeps for one site. New ones wait on the site until an owner deletes closed ones here."
 msgstr "Sellel saidil on nii palju teateid, kui konsool ühe saidi kohta hoiab. Uued ootavad saidil, kuni omanik siin suletud teated kustutab."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:77
+#: lib/phoenix_kit_console/web/notices_tab.ex:78
 #, elixir-autogen, elixir-format
 msgid "This site sent more notices than its limit. They are kept here, and nobody is told about new ones until"
 msgstr "See sait saatis rohkem teateid, kui lubatud. Need hoitakse siin ja uutest ei teatata kellelegi kuni"
@@ -1945,17 +1945,17 @@ msgstr "See sait saatis rohkem teateid, kui lubatud. Need hoitakse siin ja uutes
 msgid "This site's notices are muted for you."
 msgstr "Selle saidi teated on sinu jaoks vaigistatud."
 
-#: lib/phoenix_kit_console/web/site_live.ex:1076
+#: lib/phoenix_kit_console/web/site_live.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Unmute this alert"
 msgstr "Tühista selle hoiatuse vaigistus"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:299
+#: lib/phoenix_kit_console/web/notices_tab.ex:300
 #, elixir-autogen, elixir-format
 msgid "Unmute this site's notices"
 msgstr "Tühista selle saidi teadete vaigistus"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:63
+#: lib/phoenix_kit_console/web/notices_tab.ex:64
 #, elixir-autogen, elixir-format
 msgid "What the site reports itself: a problem it found, and when it is over. The words are the site's own, from %{host}; links in them are not followed."
 msgstr "See, mida sait ise teatab: leitud probleem ja millal see on möödas. Sõnad on saidi enda omad, saidilt %{host}; nendes olevaid linke ei avata."
@@ -1975,32 +1975,32 @@ msgstr "Sulle teatatakse jälle, kui see sait lõpetab ühenduse võtmise."
 msgid "You get this site's notices again."
 msgstr "Saad selle saidi teateid jälle."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:268
+#: lib/phoenix_kit_console/web/notices_tab.ex:269
 #, elixir-autogen, elixir-format
 msgid "Your notifications"
 msgstr "Sinu teavitused"
 
-#: lib/phoenix_kit_console/notices.ex:763
+#: lib/phoenix_kit_console/notices.ex:847
 #, elixir-autogen, elixir-format
 msgid "[link removed]"
 msgstr "[link eemaldatud]"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:218
+#: lib/phoenix_kit_console/web/notices_tab.ex:219
 #, elixir-autogen, elixir-format
 msgid "dismissed"
 msgstr "kõrvale jäetud"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:210
+#: lib/phoenix_kit_console/web/notices_tab.ex:211
 #, elixir-autogen, elixir-format
 msgid "first"
 msgstr "esimest korda"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:255
+#: lib/phoenix_kit_console/web/notices_tab.ex:256
 #, elixir-autogen, elixir-format
 msgid "nobody told: below the minimum level"
 msgstr "kellelegi ei teatatud: alla miinimumtaseme"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:256
+#: lib/phoenix_kit_console/web/notices_tab.ex:257
 #, elixir-autogen, elixir-format
 msgid "nobody told: the site was over its limit"
 msgstr "kellelegi ei teatatud: sait ületas oma piiri"
@@ -2025,34 +2025,34 @@ msgstr "nordswitch.eu teatab: Shelly logis kõik kontod välja"
 msgid "nordswitch.eu stopped checking in (last seen 26 Dec 14:25 UTC)."
 msgstr "nordswitch.eu lõpetas ühenduse võtmise (viimati nähtud 26. dets 14:25 UTC)."
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:258
+#: lib/phoenix_kit_console/web/notices_tab.ex:259
 #, elixir-autogen, elixir-format
 msgid "not told yet"
 msgstr "veel ei teatatud"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:254
+#: lib/phoenix_kit_console/web/notices_tab.ex:255
 #, elixir-autogen, elixir-format
 msgid "owners and operators were told"
 msgstr "omanikele ja operaatoritele teatati"
 
-#: lib/phoenix_kit_console/web/site_live.ex:988
+#: lib/phoenix_kit_console/web/site_live.ex:994
 #, elixir-autogen, elixir-format
 msgid "reported by the site"
 msgstr "saidi teatatud"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:212
-#, elixir-autogen, elixir-format
-msgid "reported once"
-msgid_plural "reported %{count} times"
-msgstr[0] "teatatud üks kord"
-msgstr[1] "teatatud %{count} korda"
-
-#: lib/phoenix_kit_console/web/notices_tab.ex:215
+#: lib/phoenix_kit_console/web/notices_tab.ex:216
 #, elixir-autogen, elixir-format
 msgid "resolved"
 msgstr "lahendatud"
 
-#: lib/phoenix_kit_console/web/notices_tab.ex:257
+#: lib/phoenix_kit_console/web/notices_tab.ex:258
 #, elixir-autogen, elixir-format
 msgid "told later: it came back soon after the last one"
 msgstr "teatatakse hiljem: see tuli tagasi varsti pärast eelmist"
+
+#: lib/phoenix_kit_console/web/notices_tab.ex:213
+#, elixir-autogen, elixir-format
+msgid "reported %{count} time"
+msgid_plural "reported %{count} times"
+msgstr[0] "teatatud üks kord"
+msgstr[1] "teatatud %{count} korda"
